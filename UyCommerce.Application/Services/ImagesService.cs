@@ -81,5 +81,16 @@ namespace UyCommerce.Application.Services
             }
         }
 
+        public void DeleteImageFile(List<string> images, string folder)
+        {
+            try
+            {
+                _fileService.DeleteFile(images, folder);
+            }
+            catch (Exception e)
+            {
+            }
+        }
+
     }
 }

@@ -12,5 +12,6 @@ namespace UyCommerce.Application.Contracts.Persistance
         Task<string?> FindSkuKeyByKey(string skuKey);
         Task<string?> FindSkuKeyByParts(string[] keyParts);
         Task<List<Sku>> GetSkusByCategoriaOrCategoriaPadreIdAsync(int categoriaId);
+        Task DeleteSkuImage(int imageId);
     }
 }

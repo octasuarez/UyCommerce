@@ -28,6 +28,7 @@ namespace UyCommerce.Infrastructure.Persistance
         public DbSet<Codigo> Codigos { get; set; }
         public DbSet<CarouselImage> CarouselImages { get; set; }
         public DbSet<OrdenEstado> OrdenEstados { get; set; }
+        public DbSet<SkuImagen> SkuImagenes { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

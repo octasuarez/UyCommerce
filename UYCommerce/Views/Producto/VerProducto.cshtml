@@ -32,7 +32,12 @@
                 }
                 else if (Model.Categoria != null)
                 {
-                    <li class="breadcrumb-item active" aria-current="page">@Localizer[Model.Categoria.Nombre!]</li>
+                    <li class="breadcrumb-item active" aria-current="page">
+                        <a class="link-body-emphasis fw-semibold text-decoration-none"
+                           href="/c/@Model.Categoria.Nombre">
+                            @Localizer[Model.Categoria.Nombre]
+                        </a>
+                    </li>
                 }
                 <li class="breadcrumb-item active" aria-current="page">@Model.Sku.Nombre</li>
 

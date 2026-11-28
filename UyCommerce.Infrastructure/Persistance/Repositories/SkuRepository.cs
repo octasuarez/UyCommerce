@@ -13,6 +13,13 @@ namespace UyCommerce.Infrastructure.Persistance.Repositories
         {
         }
 
+        public async Task DeleteSkuImage(int imageId)
+        {
+            var img = await _context.SkuImagenes.FirstOrDefaultAsync(si => si.Id == imageId);
+            _context.SkuImagenes.Remove(img);
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<string?> FindSkuKeyByKey(string skuKey)
         {
             return await _context.Skus.Select(s => s.Key).FirstOrDefaultAsync(k => k.StartsWith(skuKey));

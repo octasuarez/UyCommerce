@@ -324,13 +324,22 @@ namespace UyCommerce.Application.Services
             var producto = await _productoRepository.GetProductoCompleteByIdAsync(addSkuAProductoDto.ProductoId)
                 ?? throw new NotFoundException(nameof(Producto), addSkuAProductoDto.ProductoId);
 
-            if(producto.Skus!.Any(s => s.Nombre.ToLower() == addSkuAProductoDto.Nombre.ToLower()))
+            if(producto.Skus?.Count > 0 && (producto.Atributos == null || producto.Atributos.Count == 0))
+                throw new Exception("No se pueden crear mas Skus para este producto.");
+
+            if (producto.Skus!.Any(s => s.Nombre.ToLower() == addSkuAProductoDto.Nombre.ToLower()))
                 throw new Exception("Ya existe un sku con el mismo nombre.");
 
-            if (producto.Atributos != null && producto.Atributos.Count > 0 && addSkuAProductoDto.AtributoValores is null
-                || producto.Skus!.Any(s => s.AtributosValores!.All(a => addSkuAProductoDto.AtributoValores!.Any(av => av == a.Id))))
+            if (producto.Atributos != null && producto.Atributos.Count > 0)
             {
-                throw new Exception("Atributos invalidos.");
+                if (addSkuAProductoDto.AtributoValores == null || addSkuAProductoDto.AtributoValores.Count == 0)
+                {
+                    throw new Exception("Falta agregar los atributos.");
+                }
+                if (producto.Skus!.Any(s => s.AtributosValores!.All(a => addSkuAProductoDto.AtributoValores!.Any(av => av == a.Id))))
+                {
+                    throw new Exception("Atributos invalidos.");
+                }
             }
 
             var key = producto.NombreClave!;
@@ -383,6 +392,18 @@ namespace UyCommerce.Application.Services
         {
             var sku = await _skuRepository.GetByIdAsync(skuId)
                 ?? throw new NotFoundException(nameof(Sku), skuId);
+
+            var skuComplete = await _skuRepository.GetSkuByKeyAsync(sku.Key);
+            if(skuComplete.Imagenes != null && skuComplete.Imagenes.Count > 0)
+            {
+                foreach(var image in skuComplete.Imagenes)
+                {
+                    await _skuRepository.DeleteSkuImage(image.Id);
+                }
+                var images = skuComplete.Imagenes.Select(i => i.ImagenNombre).ToList();
+                _fileService.DeleteFile(images, this._imgFilesPath);
+            }
+
             await _skuRepository.DeleteAsync(sku);
         }
 

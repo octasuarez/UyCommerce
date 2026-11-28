@@ -1,14 +1,15 @@
-﻿using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Security.Claims;
+using UyCommerce.Application.Common.Enums;
 using UyCommerce.Application.Contracts.Persistance.Services;
 using UyCommerce.Application.Contracts.ServicesAbstractions;
-using UyCommerce.Domain.Exceptions;
-using UyCommerce.Application.Common.Enums;
-using UYCommerce.ViewModels;
-using UyCommerce.Application.DTOs.Productos;
 using UyCommerce.Application.DTOs.Images;
-using Microsoft.AspNetCore.Mvc.Rendering;
+using UyCommerce.Application.DTOs.Productos;
+using UyCommerce.Domain.Entities;
+using UyCommerce.Domain.Exceptions;
+using UYCommerce.ViewModels;
 
 namespace UYCommerce.Controllers
 {
@@ -117,7 +118,8 @@ namespace UYCommerce.Controllers
                 };
                 return View(skuModel);
             }
-            catch (Exception){
+            catch (Exception)
+            {
                 Response.StatusCode = 500;
             }
             return Redirect("/admin/productos");
@@ -131,12 +133,17 @@ namespace UYCommerce.Controllers
             {
                 try
                 {
+                    var producto = await _productoService.GetProductoCompleteByIdNoTracking(skuModel.ProductoId);
+                    skuModel.ProductoId = producto.Id;
+                    skuModel.Atributos = producto.Atributos;
+                    skuModel.Producto = producto;
+
                     List<CreateImageRequest> imagenes = [];
                     skuModel.AtributoValores ??= [];
 
                     if (skuModel.Imagenes != null)
                     {
-                        imagenes = [.. skuModel.Imagenes.Select(i => new CreateImageRequest() { ImageName = i.Name, Stream = i.OpenReadStream() })];
+                        imagenes = [.. skuModel.Imagenes.Select(i => new CreateImageRequest() { ImageName = i.FileName, Stream = i.OpenReadStream() })];
                     }
 
                     AddSkuAProductoRequest skuDto = new()
@@ -150,16 +157,13 @@ namespace UYCommerce.Controllers
                     };
 
                     await _productoService.AddSkuProducto(skuDto);
-                    var producto = await _productoService.GetProductoCompleteByIdNoTracking(skuModel.ProductoId);
-                    skuModel.Atributos = producto?.Atributos;
+                    return Redirect("/admin/productos");
                 }
                 catch (Exception e)
                 {
                     Response.StatusCode = 400;
-                    ViewBag.error = e.Message;
-                    return View(skuModel);
+                    ModelState.AddModelError("", e.Message);
                 }
-                return Redirect("/admin/productos");
             }
             return View(skuModel);
         }
