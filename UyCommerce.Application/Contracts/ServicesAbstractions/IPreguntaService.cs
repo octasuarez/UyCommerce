@@ -9,7 +9,7 @@ namespace UyCommerce.Application.Contracts.ServicesAbstractions
 {
     public interface IPreguntaService
     {
-        Task<List<Pregunta>> GetPreguntas(bool? answered);
+        Task<GetPreguntasResponse> GetPreguntas(bool? answered);
         Task<Pregunta> GetPreguntaById(int id);
         Task<Pregunta> GetPreguntaByRespuestaId(int respuestaId);
         Task UpdatePreguntaRespuesta(RespuestaDTO respuesta);

@@ -1,11 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Globalization;
 using UyCommerce.Application.Contracts.ServicesAbstractions;
 using UyCommerce.Application.DTOs;
-using UyCommerce.Domain.Entities;
 using UyCommerce.Domain.Exceptions;
-using UYCommerce.ViewModels;
 
 
 namespace UYCommerce.Controllers
@@ -70,7 +67,6 @@ namespace UYCommerce.Controllers
                 var answered = option?.Equals("respondidas");
                 var preguntas = await _preguntaService.GetPreguntas(answered);
                 ViewBag.selected = option;
-
                 return View("Preguntas", preguntas);
             }
             catch (Exception e) { }

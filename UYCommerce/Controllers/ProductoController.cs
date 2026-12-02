@@ -7,7 +7,6 @@ using UyCommerce.Application.Contracts.Persistance.Services;
 using UyCommerce.Application.Contracts.ServicesAbstractions;
 using UyCommerce.Application.DTOs.Images;
 using UyCommerce.Application.DTOs.Productos;
-using UyCommerce.Domain.Entities;
 using UyCommerce.Domain.Exceptions;
 using UYCommerce.ViewModels;
 

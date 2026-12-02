@@ -1,4 +1,5 @@
-﻿using System;
+﻿using MapsterMapper;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using UyCommerce.Application.Contracts.Persistance;
@@ -15,14 +16,17 @@ namespace UyCommerce.Application.Services
         private readonly IPreguntaRepository _preguntaRepository;
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly IProductoRepository _productoRepository;
+        private readonly IMapper _mapper;
 
         public PreguntaService(IPreguntaRepository preguntaRepository
             , IUsuarioRepository usuarioRepository
-            , IProductoRepository productoRepository)
+            , IProductoRepository productoRepository
+            , IMapper mapper)
         {
             _preguntaRepository = preguntaRepository;
             this._usuarioRepository = usuarioRepository;
             this._productoRepository = productoRepository;
+            this._mapper = mapper;
         }
 
         public async Task<Pregunta> GetPreguntaById(int id)
@@ -37,9 +41,12 @@ namespace UyCommerce.Application.Services
                 ?? throw new NotFoundException(nameof(Pregunta),respuestaId);
         }
 
-        public async Task<List<Pregunta>> GetPreguntas(bool? answered)
+        public async Task<GetPreguntasResponse> GetPreguntas(bool? answered)
         {
-            return await _preguntaRepository.GetPreguntas(answered);
+            GetPreguntasResponse response = new();
+            var preguntas = await _preguntaRepository.GetPreguntas(answered);
+            response.Preguntas = _mapper.Map<List<GetPreguntasPreguntaDto>>(preguntas);
+            return response;
         }
 
         public async Task UpdatePreguntaRespuesta(RespuestaDTO respuesta)

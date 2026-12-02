@@ -7,6 +7,7 @@ using UyCommerce.Application.DTOs.Carritos;
 using UyCommerce.Application.DTOs.Categorias;
 using UyCommerce.Application.DTOs.Marcas;
 using UyCommerce.Application.DTOs.Ordenes;
+using UyCommerce.Application.DTOs.Preguntas;
 using UyCommerce.Application.DTOs.Productos;
 using UyCommerce.Application.DTOs.Reviews;
 using UyCommerce.Application.DTOs.Usuarios;
@@ -94,6 +95,8 @@ namespace UyCommerce.Application.Mappings
             config.NewConfig<Atributo, GetCategoriaAtributosAtributoDto>();
 
             config.NewConfig<Producto, GetProductoAtributosReponse>();
+
+            config.NewConfig<Pregunta, GetPreguntasPreguntaDto>();
         }
 
 

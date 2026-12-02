@@ -1,76 +1,63 @@
-﻿@model List<UyCommerce.Domain.Entities.Pregunta>
+﻿@model UyCommerce.Application.DTOs.Preguntas.GetPreguntasResponse
 @{
     Layout = "AdminLayout";
 }
+@if (Model != null)
+{
+    <body class="bg-body-tertiary">
+        <div class="container-fluid">
+            <h5 class="my-5">@Localizer["Questions"]</h5>
+            <select class="form-select mb-4" onchange="window.location=this.value">
+                <option selected="@(ViewBag.selected == "")" value="/admin/preguntas/">@Localizer["All questions"]</option>
+                <option selected="@(ViewBag.selected == "sin responder")" value="/admin/preguntas/sin responder">@Localizer["Pending reply"]</option>
+                <option selected="@(ViewBag.selected == "respondidas")" value="/admin/preguntas/respondidas">@Localizer["Replied"]</option>
+            </select>
 
-<body class="bg-body-tertiary">
-
-    <div class="container-fluid">
-
-        <h5 class="my-5">@Localizer["Questions"]</h5>
-
-
-        <select class="form-select mb-4" onchange="window.location=this.value">
-            <option selected="@(ViewBag.selected == "")" value="/admin/preguntas/">@Localizer["All questions"]</option>
-            <option selected="@(ViewBag.selected == "sin responder")" value="/admin/preguntas/sin responder">@Localizer["Pending reply"]</option>
-            <option selected="@(ViewBag.selected == "respondidas")" value="/admin/preguntas/respondidas">@Localizer["Replied"]</option>
-        </select>
-
-        @if (Model != null && Model.Any())
-        {
-
-            <div class="bg-white">
-
-                @foreach (var p in Model)
-                {
-                    <div class="border pt-3 pb-3 ps-5 pe-5 d-flex">
-                        <div class="me-5 col-auto">
-                            <a class="fs-5 link-dark" href="/@p.Producto?.NombreClave">@p.Producto?.Nombre</a>
-                            <img class="object-fit-contain d-block" style="height:100px;width:100%"
-                                 src="~/Imagenes/Productos/@p.Producto?.Imagenes!.First().ImagenNombre" />
-                        </div>
-
-                        <div class="me-5 align-content-center">
-                            <h6>@p.Usuario.Nombre</h6>
-                            <div class="d-flex align-items-center">
-                                <h6 class="p-0 my-0 me-2">@p.Usuario.Email</h6>
-                                <p class="p-0 m-0 text-secondary">@p.Fecha</p>
+            @if (Model.Preguntas.Count > 0)
+            {
+                <div class="bg-white">
+                    @foreach (var pregunta in Model.Preguntas)
+                    {
+                        <div class="border pt-3 pb-3 ps-5 pe-5 d-flex">
+                            <div class="me-5 col-auto">
+                                <a class="fs-5 link-dark" href="/@pregunta.Producto.NombreClave">@pregunta.Producto.Nombre</a>
+                                <img class="object-fit-contain d-block" style="height:100px;width:100%"
+                                     src="~/Imagenes/Productos/@pregunta.Producto?.Imagenes!.First().ImagenNombre" />
                             </div>
-
-                            <p>@p.Contenido</p>
-
-                            <div id="respuesta@(p.Id)" class="d-flex">
-
-                                @if (p.Respuesta is not null)
-                                {
-                                    <p class="me-2">@p.Respuesta.Contenido</p>
-                                    <p class="text-secondary">@p.Respuesta.Fecha</p>
-                                }
-                                else
-                                {
-                                    <form class="d-flex" id="@p.Id">
-                                        <input name="PreguntaId" type="number" value=@p.Id hidden />
-                                        <textarea name="Contenido" rows="1" cols="100" maxlength="500" type="text"
-                                                  class="form-control me-2" style="resize:none;"></textarea>
-                                        <button data-reply-id="respuesta@(p.Id)" data-form-id="@p.Id" type="button"
-                                                class="btn btn-primary" onclick="AgregarRespuesta(this)">
-                                            @Localizer["Reply"]
-                                        </button>
-                                    </form>
-                                }
+                            <div class="me-5 align-content-center">
+                                <h6>@pregunta.Usuario.Nombre</h6>
+                                <div class="d-flex align-items-center">
+                                    <h6 class="p-0 my-0 me-2">@pregunta.Usuario.Email</h6>
+                                    <p class="p-0 m-0 text-secondary">@pregunta.Fecha</p>
+                                </div>
+                                <p>@pregunta.Contenido</p>
+                                <div id="respuesta@(pregunta.Id)" class="d-flex">
+                                    @if (pregunta.Respuesta != null && pregunta.Respuesta.Contenido != null)
+                                    {
+                                        <p class="me-2">@pregunta.Respuesta.Contenido</p>
+                                        <p class="text-secondary">@pregunta.Respuesta.Fecha</p>
+                                    }
+                                    else
+                                    {
+                                        <form class="d-flex" id="@pregunta.Id">
+                                            <input name="PreguntaId" type="number" value=@pregunta.Id hidden />
+                                            <textarea name="Contenido" rows="1" cols="100" maxlength="500" type="text"
+                                                      class="form-control me-2" style="resize:none;"></textarea>
+                                            <button data-reply-id="respuesta@(pregunta.Id)" data-form-id="@pregunta.Id" type="button"
+                                                    class="btn btn-primary" onclick="AgregarRespuesta(this)">
+                                                @Localizer["Reply"]
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
                             </div>
                         </div>
-
-
-
-                    </div>
-                }
-            </div>
-
+                    }
+                </div>
+            }
+        </div>
+        @section Scripts {
+            <script src="~/js/pages/admin/preguntas.js"></script>
         }
-
-    </div>
-    @section Scripts {
-        <script src="~/js/pages/admin/preguntas.js"></script>
-    }
-</body>
+    </body>
+}
