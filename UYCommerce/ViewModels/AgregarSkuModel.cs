@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http;
 using System;
 using System.ComponentModel.DataAnnotations;
+using UyCommerce.Application.DTOs.Productos;
 using UyCommerce.Domain.Entities;
 
 namespace UYCommerce.ViewModels
@@ -24,9 +25,9 @@ namespace UYCommerce.ViewModels
 
 		public ICollection<int>? AtributoValores { get; set; }
 
-		public ICollection<Atributo>? Atributos { get; set; }
+		public ICollection<GetProductoAtributosDto>? Atributos { get; set; }
 
-		public Producto? Producto { get; set; }
+		public GetProductoAtributosReponse? Producto { get; set; }
 	}
 }
 

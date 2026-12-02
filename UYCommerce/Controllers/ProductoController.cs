@@ -109,7 +109,7 @@ namespace UYCommerce.Controllers
         {
             try
             {
-                var producto = await _productoService.GetProductoCompleteByIdNoTracking(productoId);
+                var producto = await _productoService.GetProductoAtributos(productoId);
                 AgregarSkuModel skuModel = new()
                 {
                     ProductoId = producto.Id,
@@ -133,7 +133,7 @@ namespace UYCommerce.Controllers
             {
                 try
                 {
-                    var producto = await _productoService.GetProductoCompleteByIdNoTracking(skuModel.ProductoId);
+                    var producto = await _productoService.GetProductoAtributos(skuModel.ProductoId);
                     skuModel.ProductoId = producto.Id;
                     skuModel.Atributos = producto.Atributos;
                     skuModel.Producto = producto;

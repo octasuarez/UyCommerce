@@ -9,7 +9,7 @@
         <div class="col-5 mx-auto mb-5">
             <h3 class="mt-3 text-center">@Localizer["Create a sku for"] @Model.Producto?.Nombre</h3>
             <img class="my-4 d-flex mx-auto"
-                 src="~/Imagenes/Productos/@Model.Producto?.Imagenes?.First().ImagenNombre" style="height:200px;" />
+                 src="~/Imagenes/Productos/@Model.Producto.Imagenes.First().ImagenNombre" style="height:200px;" />
 
             <form asp-action="AgregarSku" asp-controller="Producto" method="post" enctype="multipart/form-data">
                 <div class="mb-3">
@@ -31,9 +31,9 @@
                     <label class="form-label">@Localizer["Images"]</label>
                     <input type="file" class="form-control" asp-for="Imagenes" name="Imagenes" accept="image/*" multiple />
                 </div>
-                @if (Model.Atributos != null && Model.Atributos.Count > 0)
+                @if (Model.Producto.Atributos != null)
                 {
-                    foreach (var atr in Model.Atributos)
+                    foreach (var atr in Model.Producto.Atributos)
                     {
                         if (atr.Valores != null)
                         {
@@ -47,7 +47,6 @@
                         }
                     }
                 }
-
                 <div class="text-danger" asp-validation-summary="All"></div>
                 <button type="submit" class="btn btn-primary d-flex mx-auto">@Localizer["Create"]</button>
             </form>

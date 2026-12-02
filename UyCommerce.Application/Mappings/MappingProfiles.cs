@@ -93,6 +93,7 @@ namespace UyCommerce.Application.Mappings
 
             config.NewConfig<Atributo, GetCategoriaAtributosAtributoDto>();
 
+            config.NewConfig<Producto, GetProductoAtributosReponse>();
         }
 
 

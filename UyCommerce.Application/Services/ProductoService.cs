@@ -126,11 +126,11 @@ namespace UyCommerce.Application.Services
             return result;
         }
 
-        public async Task<Producto> GetProductoCompleteByIdNoTracking(int id)
+        public async Task<GetProductoAtributosReponse> GetProductoAtributos(int id)
         {
             var producto = await _productoRepository.GetProductoCompleteByIdNoTrackingAsync(id)
                 ?? throw new NotFoundException(nameof(Producto), id);
-            return producto;
+            return _mapper.Map<GetProductoAtributosReponse>(producto);
         }
 
         public async Task<GetProductosResponse> GetProductosByQuery(string query, ProductsOrderBy orderBy, int pag, int qty, int? userId)
@@ -346,12 +346,11 @@ namespace UyCommerce.Application.Services
             List<AtributoValor> atributos = [];
             if (addSkuAProductoDto.AtributoValores.Count > 0 && producto.Atributos != null && producto.Atributos.Count > 0)
             {
-                key += "/";
-                atributos = producto.Atributos
-                    .SelectMany(a => a.Valores!)
-                    .Where(a => addSkuAProductoDto.AtributoValores
-                    .Any(av => av == a.Id)).ToList();
-                atributos.ForEach(a => key += "-" + a.Valor);
+                key += "_";
+                atributos = producto.Atributos.SelectMany(a => a.Valores!)
+                    .Where(a => addSkuAProductoDto.AtributoValores.Any(av => av == a.Id))
+                    .ToList();
+                key += string.Join("-", atributos.Select(atr => atr.Valor));
             }
 
             List<SkuImagen> skuImagenes = [];
