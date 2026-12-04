@@ -26,10 +26,9 @@ namespace UyCommerce.Application.Services
             this._mapper = mapper;
         }
 
-        public async Task<int> AddProductoAlCarrito(int userId, int skuId, int quantity)
+        public async Task<int> AddProductoCarrito(int userId, int skuId, int quantity)
         {
             ProductoCarrito newProductoCarrito = new();
-            int qty = quantity;
 
             var sku = await _skuRepository.GetByIdAsync(skuId)
                 ?? throw new NotFoundException(nameof(Sku), skuId);
@@ -38,29 +37,29 @@ namespace UyCommerce.Application.Services
                 ?? throw new NotFoundException(nameof(Carrito), userId);
 
             var productoCarrito = carrito.Productos.FirstOrDefault(p => p.SkuId == skuId);
+            int productQty = productoCarrito != null ? productoCarrito.Cantidad + quantity : quantity;
 
-            qty += (productoCarrito != null ? productoCarrito.Cantidad : 0);
+            if (productQty > sku.Stock)
+                throw new ArgumentOutOfRangeException($"quantity {productQty} is higher than available stock.");
 
-            if (qty > sku.Stock)
-                throw new ArgumentOutOfRangeException($"quantity {qty} is higher than available stock.");
-
-            if (productoCarrito != null && qty <= 0)
+            if (productoCarrito != null && productQty <= 0)
                 carrito.Productos.Remove(productoCarrito);
 
-            if (productoCarrito != null && qty > 0)
-                productoCarrito.Cantidad = qty;
+            if (productoCarrito != null && productQty > 0)
+                productoCarrito.Cantidad = productQty;
 
-            if (productoCarrito == null && qty > 0)
+            if (productoCarrito == null && productQty > 0)
             {
                 newProductoCarrito.SkuId = sku.Id;
-                newProductoCarrito.Cantidad = qty;
+                newProductoCarrito.Cantidad = productQty;
                 carrito.Productos.Add(newProductoCarrito);
             }
+
             await _carritoRepository.UpdateAsync(carrito);
-            return qty;
+            return carrito.Productos.Count;
         }
 
-        public async Task DeleteProductoCarrito(int userId, int skuId)
+        public async Task<int> DeleteProductoCarrito(int userId, int skuId)
         {
             var carrito = await _carritoRepository.GetCarritoByUserIdAsync(userId)
                 ?? throw new NotFoundException(nameof(Carrito), userId);
@@ -70,6 +69,7 @@ namespace UyCommerce.Application.Services
 
             carrito.Productos.Remove(productoCarrito);
             await _carritoRepository.UpdateAsync(carrito);
+            return carrito.Productos.Count;
         }
 
         public async Task<GetCarritoCompleteByUserIdResponse> GetCarritoCompleteByUserId(int userId)

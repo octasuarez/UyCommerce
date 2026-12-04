@@ -36,7 +36,7 @@ namespace UYCommerce.Controllers
                 try
                 {
                     var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-                    var qty = await _carritoService.AddProductoAlCarrito(userId, skuId, quantity);
+                    var qty = await _carritoService.AddProductoCarrito(userId, skuId, quantity);
                     HttpContext.Session.SetString("cartItems", qty.ToString());
                     return new JsonResult(new { qty });
                 }
@@ -65,11 +65,15 @@ namespace UYCommerce.Controllers
             try
             {
                 if (!int.TryParse(skuId, out int sku))
+                {
                     Response.StatusCode = StatusCodes.Status400BadRequest;
-                var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
-                await _carritoService.DeleteProductoCarrito(userId, sku);
-                var carritoItemsCount = HttpContext.Session.GetInt32("cartItems") - 1 ?? 0;
-                HttpContext.Session.SetString("cartItems", carritoItemsCount.ToString());
+                }
+                else
+                {
+                    var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+                    int cartItems = await _carritoService.DeleteProductoCarrito(userId, sku);
+                    HttpContext.Session.SetString("cartItems", cartItems.ToString());
+                }
             }
             catch (NotFoundException e)
             {
