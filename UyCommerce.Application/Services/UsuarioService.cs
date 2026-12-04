@@ -1,9 +1,11 @@
-﻿using System;
+﻿using MapsterMapper;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using UyCommerce.Application.Contracts.Persistance;
 using UyCommerce.Application.Contracts.ServicesAbstractions;
 using UyCommerce.Application.DTOs;
+using UyCommerce.Application.DTOs.Usuarios;
 using UyCommerce.Domain.Entities;
 using UyCommerce.Domain.Exceptions;
 
@@ -13,20 +15,27 @@ namespace UyCommerce.Application.Services
     {
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly ISkuRepository _skuRepository;
+        private readonly IMapper _mapper;
 
         public UsuarioService(IUsuarioRepository usuarioRepository
             , IProductoRepository productoRepository
             , ISkuRepository skuRepository
             , IReviewRepository reviewRepository
-            , IOrdenRepository ordenRepository)
+            , IOrdenRepository ordenRepository
+            , IMapper mapper)
         {
             _usuarioRepository = usuarioRepository;
             this._skuRepository = skuRepository;
+            this._mapper = mapper;
         }
 
-        public async Task<List<Usuario>> GetUsuariosClientes()
+        public async Task<GetUsuariosClientesResponse> GetUsuariosClientes()
         {
-            return await _usuarioRepository.GetUsuariosClientesAsync();
+            GetUsuariosClientesResponse response = new();
+            var usuarios = await _usuarioRepository.GetUsuariosClientesAsync();
+            if(usuarios != null && usuarios.Count > 0)
+                response.Usuarios = _mapper.Map<List<GetUsuariosClientesDto>>(usuarios);
+            return response;
         }
 
         public async Task<Usuario> GetUsuarioFavoritosById(int id)

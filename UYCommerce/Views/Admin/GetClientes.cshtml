@@ -1,4 +1,4 @@
-﻿@model List<UyCommerce.Domain.Entities.Usuario>
+﻿@model UyCommerce.Application.DTOs.Usuarios.GetUsuariosClientesResponse
 @{
     Layout = "AdminLayout";
 }
@@ -23,18 +23,18 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var u in Model)
+                @foreach (var usuario in Model.Usuarios)
                 {
                     <tr>
-                        <td>@u.Id</td>
-                        <td>@u.Nombre</td>
-                        <td>@u.Email</td>
-                        <td>@u.Ordenes?.Count</td>
-                        <td>$@u.Ordenes?.Sum(o => o.Total)</td>
-                        <td>@u.Carrito.Productos?.Count</td>
-                        <td>@u.Preguntas?.Count</td>
-                        <td>@u.Reviews?.Count</td>
-                        <td>@u.Activo</td>
+                        <td>@usuario.Id</td>
+                        <td>@usuario.Nombre</td>
+                        <td>@usuario.Email</td>
+                        <td>@usuario.Ordenes</td>
+                        <td>$@usuario.OrdenesTotal</td>
+                        <td>@usuario.Productos</td>
+                        <td>@usuario.Preguntas</td>
+                        <td>@usuario.Reviews</td>
+                        <td>@usuario.Activo</td>
                     </tr>
                 }
             </tbody>

@@ -97,6 +97,13 @@ namespace UyCommerce.Application.Mappings
             config.NewConfig<Producto, GetProductoAtributosReponse>();
 
             config.NewConfig<Pregunta, GetPreguntasPreguntaDto>();
+
+            config.NewConfig<Usuario, GetUsuariosClientesDto>()
+                .Map(dest => dest.Ordenes, src => src.Ordenes != null ? src.Ordenes.Count : 0)
+                .Map(dest => dest.OrdenesTotal, src => src.Ordenes != null ? src.Ordenes.Sum(o => o.Total) : 0)
+                .Map(dest => dest.Preguntas, src => src.Preguntas != null ? src.Preguntas.Count : 0)
+                .Map(dest => dest.Reviews, src => src.Reviews.Count)
+                .Map(dest => dest.Productos , src => src.Carrito.Productos != null ? src.Carrito.Productos.Count : 0);
         }
 
 
