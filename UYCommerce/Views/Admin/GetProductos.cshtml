@@ -1,9 +1,7 @@
 ﻿@model List<UyCommerce.Domain.Entities.Producto>
-
 @{
     Layout = "AdminLayout";
 }
-
 <body class="bg-light" style="min-height:500px;">
 
     <div class="container-fluid">
@@ -16,46 +14,46 @@
         <ul class="list-unstyled bg-white">
             @if (Model.Any())
             {
-                foreach (var p in Model)
+                foreach (var producto in Model)
                 {
-                    <li id="@p.Id" class="border mx-auto">
+                    <li id="@producto.Id" class="border mx-auto">
                         <div class="d-lg-flex align-items-center py-3">
                             <div class=" ms-5">
-                                <img src="~/Imagenes/Productos/@p.Imagenes!.First().ImagenNombre"
+                                <img src="~/Imagenes/Productos/@producto.Imagenes!.First().ImagenNombre"
                                      style="height:200px;width:200px;" class="object-fit-contain " />
                             </div>
                             <div class="ms-4 d-flex flex-column">
                                 <div class="mb-3">
-                                    <h4>@Localizer["Name"]: @p.Nombre</h4>
+                                    <h4>@Localizer["Name"]: @producto.Nombre</h4>
 
                                 </div>
                                 <div class="d-flex">
                                     <div class="me-4">
-                                        <h6><b>@Localizer["Key"]:</b> @p.NombreClave</h6>
-                                        <h6><b>Id:</b> @p.Id</h6>
-                                        <h6><b>@Localizer["Sold"]</b> @p.VecesComprado</h6>
-                                        <h6><b>@Localizer["Category"]:</b> @p.Categoria?.Nombre</h6>
+                                        <h6><b>@Localizer["Key"]:</b> @producto.NombreClave</h6>
+                                        <h6><b>Id:</b> @producto.Id</h6>
+                                        <h6><b>@Localizer["Sold"]</b> @producto.VecesComprado</h6>
+                                        <h6><b>@Localizer["Category"]:</b> @producto.Categoria?.Nombre</h6>
                                     </div>
                                     <div class="me-4">
-                                        <h6><b>@Localizer["Brand"]:</b> @p.Marca?.Nombre</h6>
-                                        <h6><b>Rating:</b> @p.GetPuntuacionPromedio()</h6>
-                                        <h6><b>Reviews:</b> @p.Reviews?.Count</h6>
-                                        <h6><b>@Localizer["Questions"]:</b> @p.Preguntas?.Count</h6>
+                                        <h6><b>@Localizer["Brand"]:</b> @producto.Marca?.Nombre</h6>
+                                        <h6><b>Rating:</b> @producto.GetPuntuacionPromedio()</h6>
+                                        <h6><b>Reviews:</b> @producto.Reviews?.Count</h6>
+                                        <h6><b>@Localizer["Questions"]:</b> @producto.Preguntas?.Count</h6>
                                     </div>
 
                                     <div>
                                         <div class="form-check form-switch">
-                                            @if (p.Featured)
+                                            @if (producto.Featured)
                                             {
-                                                <input onchange="FeaturedChanged(this)" data-producto-id="@p.Id"
+                                                <input onchange="FeaturedChanged(this)" data-producto-id="@producto.Id"
                                                        class="form-check-input" type="checkbox" role="checkbox" checked
-                                                       id="Featured-@p.Id">
+                                                       id="Featured-@producto.Id">
                                             }
                                             else
                                             {
 
-                                                <input onchange="FeaturedChanged(this)" data-producto-id="@p.Id"
-                                                       class="form-check-input" type="checkbox" role="checkbox" id="Featured-@p.Id">
+                                                <input onchange="FeaturedChanged(this)" data-producto-id="@producto.Id"
+                                                       class="form-check-input" type="checkbox" role="checkbox" id="Featured-@producto.Id">
                                             }
                                             <label class="form-check-label fw-bold"
                                                    for="Featured">@Localizer["Featured"]</label>
@@ -64,35 +62,36 @@
                                 </div>
                             </div>
                             <div class="d-flex flex-column ms-auto me-5">
-                                <a onclick="EliminarProducto(this)" data-producto-id="@p.Id"
+                                <a onclick="EliminarProducto(this)" data-producto-id="@producto.Id"
                                    class="btn btn-danger mb-2 del-sku">
                                     <i class="bi bi-trash3"></i> @Localizer["Delete"]
                                 </a>
-                                <a href="/Producto/AgregarSku?productoId=@p.Id" class="btn btn-primary mb-2 ">+ @Localizer["New Sku"]</a>
+                                <a href="/Producto/AgregarSku?productoId=@producto.Id" class="btn btn-primary mb-2 ">+ @Localizer["New Sku"]</a>
                                 <a class="btn bg-info-subtle  mb-2"><i class="bi bi-pencil"></i> @Localizer["Edit"]</a>
-                                <a target="”_blank”" href="/@p.NombreClave" class="btn bg-body-tertiary  mb-2"><i
-                                    class="bi bi-box-arrow-up-right">
-                                </i> @Localizer["See in store"]</a>
+                                <a target="”_blank”" href="/@producto.NombreClave" class="btn bg-body-tertiary  mb-2">
+                                    <i class="bi bi-box-arrow-up-right">
+                                    </i> @Localizer["See in store"]
+                                </a>
                             </div>
                         </div>
 
                         @*Skus*@
 
-                        @if (p.Skus != null && p.Skus.Any())
+                        @if (producto.Skus != null && producto.Skus.Any())
                         {
                             <div class="accordion" id="accordionExample">
                                 <div class="accordion-item">
                                     <h2 class="accordion-header">
                                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                                data-bs-target="#collapse@(p.Id)" aria-expanded="true" aria-controls="collapseOne">
-                                            <p class="my-0 w-100 text-center fw-semibold">Skus @p.Skus.Count</p>
+                                                data-bs-target="#collapse@(producto.Id)" aria-expanded="true" aria-controls="collapseOne">
+                                            <p class="my-0 w-100 text-center fw-semibold">Skus @producto.Skus.Count</p>
                                         </button>
                                     </h2>
-                                    <div id="collapse@(p.Id)" class="accordion-collapse collapse"
+                                    <div id="collapse@(producto.Id)" class="accordion-collapse collapse"
                                          data-bs-parent="#accordionExample">
                                         <div class="accordion-body p-0">
                                             <ul class="list-unstyled">
-                                                @foreach (var s in p.Skus)
+                                                @foreach (var s in producto.Skus)
                                                 {
                                                     <li id="@s.Id" class="d-flex border p-3 align-items-center">
 
@@ -126,7 +125,7 @@
 
                                                                     <div class="">
                                                                         @if (s.AtributosValores is not null &&
-  s.AtributosValores!.Any())
+                                                                            s.AtributosValores!.Any())
                                                                         {
                                                                             @foreach (var a in s.AtributosValores)
                                                                             {
