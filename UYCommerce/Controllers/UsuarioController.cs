@@ -39,16 +39,15 @@ namespace UYCommerce.Controllers
         [Route("Compras")]
         public async Task<IActionResult> GetCompras()
         {
-            List<GetOrdenesByUsuarioIdResponse> ordenes = [];
             try
             {
                 int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-                ordenes = await _ordenService.GetOrdenesByUsuarioId(userId);
+                return View("Compras", await _ordenService.GetOrdenesByUsuarioId(userId));
             }
             catch (Exception e)
             {
             }
-            return View("Compras", ordenes);
+            return Redirect("/");
         }
 
         [HttpGet]

@@ -82,10 +82,12 @@ namespace UyCommerce.Application.Services
             }).ToList();
         }
 
-        public async Task<List<GetOrdenesByUsuarioIdResponse>> GetOrdenesByUsuarioId(int userId)
+        public async Task<GetOrdenesByUsuarioIdResponse> GetOrdenesByUsuarioId(int userId)
         {
+            GetOrdenesByUsuarioIdResponse response = new();
             var ordenes = await _ordenRepository.GetOrdenesByUsuarioId(userId);
-            return _mapper.Map<List<GetOrdenesByUsuarioIdResponse>>(ordenes);
+            response.Ordenes = _mapper.Map<List<GetOrdenesByUsuarioIdDto>>(ordenes);
+            return response;
         }
 
         public async Task<GetOrdenByIdResponse> GetOrdenById(int id)

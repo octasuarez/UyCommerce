@@ -1,4 +1,4 @@
-﻿@model List<UyCommerce.Application.DTOs.Ordenes.GetOrdenesByUsuarioIdResponse>
+﻿@model UyCommerce.Application.DTOs.Ordenes.GetOrdenesByUsuarioIdResponse
 
 
 <div class="container">
@@ -11,7 +11,7 @@
         </div>
 
 
-        @if (Model.Any())
+        @if (Model.Ordenes.Count > 0)
         {
             <div class="table-responsive">
 
@@ -28,15 +28,15 @@
                     </thead>
                     <tbody>
 
-                        @foreach (var o in Model)
+                        @foreach (var orden in Model.Ordenes)
                         {
                             <tr>
-                                <td>@o.Id</td>
-                                <td>@o.FechaDeCompra</td>
-                                <td>@o.FechaDeEntrega</td>
-                                <td>$@o.Total</td>
-                                <td>@o.Estado.Descripcion</td>
-                                <th class="text-center"><a href="/Compras/@o.Id" class="btn btn-primary">Ver Orden</a></th>
+                                <td>@orden.Id</td>
+                                <td>@orden.FechaDeCompra</td>
+                                <td>@orden.FechaDeEntrega</td>
+                                <td>$@orden.Total</td>
+                                <td>@orden.Estado.Descripcion</td>
+                                <th class="text-center"><a href="/Compras/@orden.Id" class="btn btn-primary">Ver Orden</a></th>
                             </tr>
                         }
                     </tbody>

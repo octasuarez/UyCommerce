@@ -64,7 +64,7 @@ namespace UyCommerce.Application.Mappings
             config.NewConfig<Categoria, GetFeaturedProductsCategoriaDto>()
                 .Map(dest => dest.Imagen, src => src.ImagenNombre);
 
-            config.NewConfig<Orden, GetOrdenesByUsuarioIdResponse>();
+            config.NewConfig<Orden, GetOrdenesByUsuarioIdDto>();
 
             config.NewConfig<Orden, GetOrdenByIdResponse>();
 

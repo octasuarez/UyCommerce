@@ -1,10 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
+﻿
 namespace UyCommerce.Application.DTOs.Ordenes
 {
     public class GetOrdenesByUsuarioIdResponse
+    {
+        public List<GetOrdenesByUsuarioIdDto> Ordenes { get; set; } = [];
+    }
+    public class GetOrdenesByUsuarioIdDto
     {
         public int Id { get; set; }
         public DateTime FechaDeCompra { get; set; }
