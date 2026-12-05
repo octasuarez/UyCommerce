@@ -1,13 +1,12 @@
 ﻿using UyCommerce.Application.Common.Enums;
 using UyCommerce.Application.DTOs.Productos;
-using UyCommerce.Domain.Entities;
 
 namespace UyCommerce.Application.Contracts.ServicesAbstractions
 {
     public interface IProductoService
     {
         Task<GetFeaturedProductsResponse> GetFeaturedProducts(int? userId);
-        Task<List<Producto>> GetProductosComplete();
+        Task<GetProductosCompleteResponse> GetProductosComplete();
         Task AddProducto(AddProductoRequest addProductoDto);
         Task<GetProductoAtributosReponse> GetProductoAtributos(int id);
         Task<GetProductosResponse> GetProductosByQuery(string query, ProductsOrderBy orderBy, int pag, int qty, int? userId);

@@ -166,9 +166,12 @@ namespace UyCommerce.Application.Services
             return result ??= [];
         }
 
-        public async Task<List<Producto>> GetProductosComplete()
+        public async Task<GetProductosCompleteResponse> GetProductosComplete()
         {
-            return await _productoRepository.GetProductosCompleteAsync();
+            GetProductosCompleteResponse response = new();
+            var productos = await _productoRepository.GetProductosCompleteAsync();
+            response.Productos = _mapper.Map<List<GetProductosCompleteProductoDto>>(productos);
+            return response;
         }
 
         public async Task DeleteProducto(int id)

@@ -111,7 +111,10 @@ namespace UyCommerce.Application.Mappings
 
             config.NewConfig<CarouselImage, GetCarouselImageDto>();
 
+            config.NewConfig<Producto, GetProductosCompleteProductoDto>()
+                .Map(dest => dest.PreguntasCount,src => src.Preguntas.Count);
         }
+
 
 
     }

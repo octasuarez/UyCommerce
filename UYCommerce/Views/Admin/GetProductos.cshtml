@@ -1,4 +1,4 @@
-﻿@model List<UyCommerce.Domain.Entities.Producto>
+﻿@model UyCommerce.Application.DTOs.Productos.GetProductosCompleteResponse
 @{
     Layout = "AdminLayout";
 }
@@ -7,19 +7,19 @@
     <div class="container-fluid">
 
         <div class="d-flex py-5 me-3">
-            <h5>@Localizer["Products"] @Model.Count</h5>
+            <h5>@Localizer["Products"] @Model.Productos.Count</h5>
             <a href="/Producto/CrearProducto" class="btn btn-primary h-50 d-flex ms-auto">+ @Localizer["New Product"]</a>
         </div>
 
         <ul class="list-unstyled bg-white">
-            @if (Model.Any())
+            @if (Model.Productos.Count > 0)
             {
-                foreach (var producto in Model)
+                foreach (var producto in Model.Productos)
                 {
                     <li id="@producto.Id" class="border mx-auto">
                         <div class="d-lg-flex align-items-center py-3">
                             <div class=" ms-5">
-                                <img src="~/Imagenes/Productos/@producto.Imagenes!.First().ImagenNombre"
+                                <img src="~/Imagenes/Productos/@producto.Imagenes.First().ImagenNombre"
                                      style="height:200px;width:200px;" class="object-fit-contain " />
                             </div>
                             <div class="ms-4 d-flex flex-column">
@@ -32,13 +32,13 @@
                                         <h6><b>@Localizer["Key"]:</b> @producto.NombreClave</h6>
                                         <h6><b>Id:</b> @producto.Id</h6>
                                         <h6><b>@Localizer["Sold"]</b> @producto.VecesComprado</h6>
-                                        <h6><b>@Localizer["Category"]:</b> @producto.Categoria?.Nombre</h6>
+                                        <h6><b>@Localizer["Category"]:</b> @producto.Categoria.Nombre</h6>
                                     </div>
                                     <div class="me-4">
                                         <h6><b>@Localizer["Brand"]:</b> @producto.Marca?.Nombre</h6>
                                         <h6><b>Rating:</b> @producto.GetPuntuacionPromedio()</h6>
-                                        <h6><b>Reviews:</b> @producto.Reviews?.Count</h6>
-                                        <h6><b>@Localizer["Questions"]:</b> @producto.Preguntas?.Count</h6>
+                                        <h6><b>Reviews:</b> @producto.Reviews.Count</h6>
+                                        <h6><b>@Localizer["Questions"]:</b> @producto.PreguntasCount</h6>
                                     </div>
 
                                     <div>
@@ -77,7 +77,7 @@
 
                         @*Skus*@
 
-                        @if (producto.Skus != null && producto.Skus.Any())
+                        @if (producto.Skus.Count > 0)
                         {
                             <div class="accordion" id="accordionExample">
                                 <div class="accordion-item">
@@ -94,17 +94,14 @@
                                                 @foreach (var s in producto.Skus)
                                                 {
                                                     <li id="@s.Id" class="d-flex border p-3 align-items-center">
-
                                                         <div class="d-flex w-100">
-
-                                                            @if (s.Imagenes != null && s.Imagenes.Any())
+                                                            @if (s.Imagenes.Count > 0)
                                                             {
                                                                 <div class="me-3">
                                                                     <img src="~/Imagenes/Productos/@s.Imagenes.First().ImagenNombre"
                                                                          class="object-fit-contain" style="height:150px;width:150px;" />
                                                                 </div>
                                                             }
-
                                                             <div class="me-3">
                                                                 <h5 class="mb-2">@s.Nombre</h5>
                                                                 <div class="d-flex">
