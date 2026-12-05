@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using UyCommerce.Application.DTOs.ExternalServices.Paypal;
+﻿using UyCommerce.Application.DTOs.ExternalServices.Paypal;
 
 namespace UyCommerce.Application.Contracts.ServicesAbstractions
 {

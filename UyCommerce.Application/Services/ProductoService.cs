@@ -121,7 +121,7 @@ namespace UyCommerce.Application.Services
             var carousel = await _imagesService.GetCarouselImages();
 
             result.Categorias = _mapper.Map<List<GetFeaturedProductsCategoriaDto>>(categorias);
-            result.ImagenesCarousel = carousel.Select(c => c.Name).ToList();
+            result.ImagenesCarousel = carousel.Images.Select(c => c.Name).ToList();
 
             return result;
         }

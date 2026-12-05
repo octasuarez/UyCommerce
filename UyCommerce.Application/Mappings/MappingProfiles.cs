@@ -5,6 +5,7 @@ using System.Text;
 using UyCommerce.Application.DTOs.Atributos;
 using UyCommerce.Application.DTOs.Carritos;
 using UyCommerce.Application.DTOs.Categorias;
+using UyCommerce.Application.DTOs.Images;
 using UyCommerce.Application.DTOs.Marcas;
 using UyCommerce.Application.DTOs.Ordenes;
 using UyCommerce.Application.DTOs.Preguntas;
@@ -104,6 +105,12 @@ namespace UyCommerce.Application.Mappings
                 .Map(dest => dest.Preguntas, src => src.Preguntas != null ? src.Preguntas.Count : 0)
                 .Map(dest => dest.Reviews, src => src.Reviews.Count)
                 .Map(dest => dest.Productos , src => src.Carrito.Productos != null ? src.Carrito.Productos.Count : 0);
+
+            config.NewConfig<Sku, GetFavoritosSkuDto>()
+                .Map(dest => dest.Imagenes,src => src.Imagenes != null ? src.Imagenes.Select(i => i.ImagenNombre) : new List<string>());
+
+            config.NewConfig<CarouselImage, GetCarouselImageDto>();
+
         }
 
 

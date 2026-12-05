@@ -251,8 +251,16 @@ namespace UYCommerce.Controllers
         [HttpPost]
         public async Task<JsonResult> Autocomplete(string query)
         {
-            var productos = await _productoService.GetProductosByQueryName(query);
-            return Json(productos);
+            try
+            {
+                var productos = await _productoService.GetProductosByQueryName(query);
+                return Json(productos);
+            }
+            catch (Exception e)
+            {
+                Response.StatusCode = 500;
+                return Json(e.Message);
+            }
         }
 
         [HttpPost]

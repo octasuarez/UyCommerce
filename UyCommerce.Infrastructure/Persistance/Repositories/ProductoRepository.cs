@@ -68,10 +68,11 @@ namespace UyCommerce.Infrastructure.Persistance.Repositories
 
         public async Task<List<Producto>> GetProductosByQueryNameAsync(string query)
         {
+            query = query.ToLower();
             return await _context.Productos
                 .AsNoTracking()
                 .Include(p => p.Imagenes)
-                .Where(p => p.Nombre.ToLower().Contains(query.ToLower()))
+                .Where(p => p.Nombre != null && p.Nombre.ToLower().Contains(query))
                 .ToListAsync();
         }
 

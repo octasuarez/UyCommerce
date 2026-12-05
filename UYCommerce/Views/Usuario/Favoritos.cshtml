@@ -1,41 +1,41 @@
-﻿@model List<SkuFavoritoDto>
+﻿@model UyCommerce.Application.DTOs.Usuarios.GetFavoritosByUsuarioIdResponse
 
 <body class="bg-body-tertiary">
 
     <section class="container pt-5">
-        @if (Model.Any())
+        @if (Model.Favoritos.Count > 0)
         {
             <div class="mx-auto">
 
                 <div class="col-10 mx-auto">
                     <h2>@Localizer["Wishlist"]</h2>
-                    <p>@Model.Count @Localizer["Products"]</p>
+                    <p>@Model.Favoritos.Count @Localizer["Products"]</p>
                 </div>
 
                 <ul class="list-unstyled bg-white col-10 mx-auto">
-                    @foreach (var s in Model)
+                    @foreach (var sku in Model.Favoritos)
                     {
                         <li class="border mx-auto p-2">
                             <div class="d-lg-flex ">
                                 <div class="d-inline ms-5">
-                                    <img src="~/Imagenes/Productos/@s.Imagenes!.First()"
+                                    <img src="~/Imagenes/Productos/@sku.Imagenes!.First()"
                                          style="height:200px;width:200px;" class="object-fit-contain " />
                                 </div>
 
                                 <div class="w-100 h-100 ms-3">
                                     <div class="mb-4 mt-4">
-                                        <a class="text-black fs-3" href="/@s.Key"> @s.Nombre</a>
+                                        <a class="text-black fs-3" href="/@sku.Key"> @sku.Nombre</a>
                                     </div>
                                     <div class="d-flex align-items-center">
                                         <div>
                                             <p class="card-text text-center fs-4">
-                                                <b class="card-text text-center"> $@s.Precio</b>
-                                                @(s.PrecioAnterior >0 ? Html.Raw($"<strike class=\"card-text\">${@s.PrecioAnterior}</strike>") : "")
+                                                <b class="card-text text-center"> $@sku.Precio</b>
+                                                @(sku.PrecioAnterior >0 ? Html.Raw($"<strike class=\"card-text\">${sku.PrecioAnterior}</strike>") : "")
                                             </p>
                                         </div>
 
                                         <div class="ms-auto me-3">
-                                            @if (s.IsInCart)
+                                            @if (sku.IsInCart)
                                             {
                                                 <button disabled class="btn btn-primary disabled" style="width:8rem;">
                                                     <i class="bi bi-cart-fill"></i> @Localizer["In Cart"]
@@ -43,11 +43,11 @@
                                             }
                                             else
                                             {
-                                                <button data-sku-id="@s.Id" class="btn btn-primary add-to-cart">
+                                                <button data-sku-id="@sku.Id" class="btn btn-primary add-to-cart">
                                                     <i class="bi bi-cart-fill"></i> @Localizer["Add to cart"]
                                                 </button>
                                             }
-                                            <button data-sku-id="@s.Id" class="btn btn-danger me-2 delete-btn"><i
+                                            <button data-sku-id="@sku.Id" class="btn btn-danger me-2 delete-btn"><i
                                                 class="bi bi-trash3"></i></button>
                                             </div>
                                         </div>

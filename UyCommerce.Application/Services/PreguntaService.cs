@@ -29,13 +29,13 @@ namespace UyCommerce.Application.Services
             this._mapper = mapper;
         }
 
-        public async Task<Pregunta> GetPreguntaById(int id)
+        private async Task<Pregunta> GetPreguntaById(int id)
         {
             return await _preguntaRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException(nameof(Pregunta), id);
         }
 
-        public async Task<Pregunta> GetPreguntaByRespuestaId(int respuestaId)
+        private async Task<Pregunta> GetPreguntaByRespuestaId(int respuestaId)
         {
             return await _preguntaRepository.GetPreguntaByRespuestaId(respuestaId)
                 ?? throw new NotFoundException(nameof(Pregunta),respuestaId);

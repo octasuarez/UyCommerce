@@ -1,4 +1,5 @@
 ﻿using Mapster;
+using MapsterMapper;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -6,6 +7,7 @@ using System.Xml.Linq;
 using UyCommerce.Application.Contracts.Persistance;
 using UyCommerce.Application.Contracts.Persistance.Services;
 using UyCommerce.Application.Contracts.ServicesAbstractions;
+using UyCommerce.Application.DTOs.Images;
 using UyCommerce.Domain.Entities;
 using UyCommerce.Domain.Exceptions;
 
@@ -15,11 +17,13 @@ namespace UyCommerce.Application.Services
     {
         private readonly ICarouselImageRepository _carouselImageRepository;
         private readonly IFileService _fileService;
+        private readonly IMapper _mapper;
         private readonly string _carouselImagePath;
-        public ImagesService(ICarouselImageRepository carouselImageRepository, IFileService fileService)
+        public ImagesService(ICarouselImageRepository carouselImageRepository, IFileService fileService, IMapper mapper)
         {
             _carouselImageRepository = carouselImageRepository;
             _fileService = fileService;
+            this._mapper = mapper;
             _carouselImagePath = "Imagenes/Carousel";
         }
 
@@ -42,15 +46,18 @@ namespace UyCommerce.Application.Services
             _fileService.DeleteFile([carImage.Name], this._carouselImagePath);
         }
 
-        public async Task<CarouselImage> GetCarouselImageById(int id)
+        private async Task<CarouselImage> GetCarouselImageById(int id)
         {
             return await _carouselImageRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException(nameof(CarouselImage), id);
         }
 
-        public async Task<List<CarouselImage>> GetCarouselImages()
+        public async Task<GetCarouselImagesResponse> GetCarouselImages()
         {
-            return await _carouselImageRepository.GetAllAsync();
+            GetCarouselImagesResponse response = new();
+            var images = await _carouselImageRepository.GetAllAsync();
+            response.Images = _mapper.Map<List<GetCarouselImageDto>>(images);
+            return response;
         }
 
         public async Task UpdateCarouselImage(int id, string imgName, Stream stream)

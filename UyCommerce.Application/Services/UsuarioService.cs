@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Text;
 using UyCommerce.Application.Contracts.Persistance;
 using UyCommerce.Application.Contracts.ServicesAbstractions;
-using UyCommerce.Application.DTOs;
 using UyCommerce.Application.DTOs.Usuarios;
 using UyCommerce.Domain.Entities;
 using UyCommerce.Domain.Exceptions;
@@ -38,7 +37,7 @@ namespace UyCommerce.Application.Services
             return response;
         }
 
-        public async Task<Usuario> GetUsuarioFavoritosById(int id)
+        private async Task<Usuario> GetUsuarioFavoritosById(int id)
         {
             var usuario = await _usuarioRepository.GetUsuarioAndFavoritos(id);
             if (usuario is null)
@@ -49,34 +48,25 @@ namespace UyCommerce.Application.Services
             return usuario;
         }
 
-        public async Task<Usuario?> GetUsuarioByEmail(string email)
+        private async Task<Usuario?> GetUsuarioByEmail(string email)
         {
             return await _usuarioRepository.GetUsuarioByEmailAsync(email);
         }
 
-        public async Task<Usuario> GetUsuarioById(int id)
+        private async Task<Usuario> GetUsuarioById(int id)
         {
             var usuario = await _usuarioRepository.GetUsuarioByIdNoTracking(id)
                 ?? throw new NotFoundException(nameof(Usuario), id);
             return usuario;
         }
 
-        public async Task<List<SkuFavoritoDto>> GetFavoritosByUsuarioId(int id)
+        public async Task<GetFavoritosByUsuarioIdResponse> GetFavoritosByUsuarioId(int id)
         {
+            GetFavoritosByUsuarioIdResponse response = new();
             var usuario = await GetUsuarioById(id);
-            List<SkuFavoritoDto> favoritos = [.. usuario.Favoritos.Select(f => new SkuFavoritoDto
-            {
-                Id = f.Id,
-                Key = f.Key,
-                Imagenes = f.Imagenes.Select(i => i.ImagenNombre).ToList() ?? [],
-                Nombre = f.Nombre,
-                Precio = f.Precio,
-                PrecioAnterior = f.PrecioAnterior,
-                Stock = f.Stock,
-                AtributosValores = f.AtributosValores ?? [],
-                IsInCart = usuario.Carrito.Productos?.FirstOrDefault(p => p.SkuId == f.Id) is not null
-            })];
-            return favoritos;
+            response.Favoritos = _mapper.Map<List<GetFavoritosSkuDto>>(usuario.Favoritos);
+            response.Favoritos.ForEach(f => f.IsInCart = usuario.Carrito.Productos.Any(p => p.SkuId == f.Id));
+            return response;
         }
 
         public async Task<string> AddToFavoritos(int skuId, int userId)

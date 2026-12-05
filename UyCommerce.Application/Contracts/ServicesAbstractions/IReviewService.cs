@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using UyCommerce.Application.DTOs.Reviews;
-using UyCommerce.Domain.Entities;
+﻿using UyCommerce.Application.DTOs.Reviews;
 
 namespace UyCommerce.Application.Contracts.ServicesAbstractions
 {

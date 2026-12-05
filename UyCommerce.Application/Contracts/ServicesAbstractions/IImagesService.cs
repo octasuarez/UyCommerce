@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using UyCommerce.Domain.Entities;
+﻿using UyCommerce.Application.DTOs.Images;
 
 namespace UyCommerce.Application.Contracts.ServicesAbstractions
 {
@@ -10,8 +7,7 @@ namespace UyCommerce.Application.Contracts.ServicesAbstractions
         Task AddCarouselImage(string name, Stream stream);
         Task UpdateCarouselImage(int id, string imgName, Stream stream);
         Task DeleteCarouselImage(int id);
-        Task<List<CarouselImage>> GetCarouselImages();
-        Task<CarouselImage> GetCarouselImageById(int id);
+        Task<GetCarouselImagesResponse> GetCarouselImages();
         Task SaveImageFile(string imgName, Stream stream, string path);
     }
 }
