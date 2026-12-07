@@ -1,8 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
-using System;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using UyCommerce.Application.DTOs.Productos;
-using UyCommerce.Domain.Entities;
 
 namespace UYCommerce.ViewModels
 {
