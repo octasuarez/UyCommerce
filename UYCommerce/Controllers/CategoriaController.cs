@@ -1,32 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text.Json;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using UYCommerce.Data;
-using UYCommerce.DTOs;
-using UYCommerce.Models;
-using UYCommerce.Services;
+using UyCommerce.Application.Contracts.ServicesAbstractions;
+using UyCommerce.Application.DTOs.Categorias;
+using UyCommerce.Domain.Exceptions;
+using UYCommerce.ViewModels;
 
-// For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
 namespace UYCommerce.Controllers
 {
     public class CategoriaController : Controller
     {
-        private readonly ShopContext _context;
-        private readonly IFileService _fileService;
+        private readonly ICategoriaService _categoriaService;
+        public CategoriaController(ICategoriaService categoriaService) => this._categoriaService = categoriaService;
 
-        public CategoriaController(ShopContext context, IFileService fileService)
-        {
-            _context = context;
-            _fileService = fileService;
-        }
-
-        // GET: /<controller>/
         public IActionResult Index()
         {
             return View();
@@ -36,31 +22,38 @@ namespace UYCommerce.Controllers
         [Route("admin/categorias")]
         public async Task<IActionResult> GetCategorias()
         {
-            var categorias = await _context.Categorias
-                .Include(c => c.Atributos)
-                .Include(c => c.Productos)
-                .ToListAsync();
-
-            return View("../Admin/GetCategorias", categorias);
+            GetCategoriasCompleteResponse response = new();
+            try
+            {
+                response = await _categoriaService.GetCategoriasComplete();
+            }
+            catch (Exception e) { }
+            return View("../Admin/GetCategorias", response);
         }
 
         [HttpGet]
         [Authorize(Policy = "Admin")]
         public async Task<IActionResult> GetCategoriasApi()
         {
-
-            return Ok(await _context.Categorias.Select(x => new { x.Id, x.Nombre }).ToListAsync());
+            return Ok((await _categoriaService.GetCategorias()).Categorias);
         }
 
         [HttpPost]
         [Authorize(Policy = "Admin")]
         public async Task<IActionResult> GetCategoriaAtributos(string categoriaId)
         {
-
-            var id = int.Parse(categoriaId);
-            var categoria = await _context.Categorias.Include(c => c.Atributos).FirstOrDefaultAsync(c => c.Id == id);
-            var atributos = categoria?.Atributos?.Select(a => new { a.Id, a.Nombre }).ToList();
-            return Ok(atributos);
+            try
+            {
+                if (int.TryParse(categoriaId, out int id))
+                {
+                    return Ok(await _categoriaService.GetCategoriaAtributos(id));
+                }
+            }
+            catch (NotFoundException e)
+            {
+                return NotFound(e.Message);
+            }
+            return BadRequest($"{categoriaId} no es una categoria valida.");
         }
 
         [HttpGet]
@@ -72,86 +65,53 @@ namespace UYCommerce.Controllers
 
         [HttpPost]
         [Route("admin/categorias/create")]
-        public async Task<IActionResult> CrearCategoria(CategoriaDTO categoria)
+        public async Task<IActionResult> CrearCategoria(CreateCategoriaModel categoria)
         {
-
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                var categoriaDb = await _context.Categorias.FirstOrDefaultAsync(c => c.Nombre!.ToLower() == categoria.Nombre!.ToLower());
-
-                if (categoriaDb is not null)
-                    return BadRequest("Categoria ya existe");
-
-                if (!categoria.EsCategoriaPadre && categoria.CategoriaPadreId <= 0)
-                    return BadRequest("Elige una categoria Padre!");
-
-                if (categoria.EsCategoriaPadre && categoria.CategoriaPadreId > 0)
-                    return BadRequest("Una categoria padre no puede tener otra categoria padre");
-
-                Categoria? categoriaPadre = new();
-
-                if (!categoria.EsCategoriaPadre && categoria.CategoriaPadreId > 0)
-                    categoriaPadre = await _context.Categorias.FirstOrDefaultAsync(c => c.Id == categoria.CategoriaPadreId);
-
-
-                List<Atributo> atributos = new();
-
-                if (categoria.Atributos is not null && categoria.Atributos.Count > 0)
-                {
-                    foreach (var a in categoria.Atributos)
-                    {
-                        var atributo = await _context.Atributos.FirstOrDefaultAsync(x => x.Id == a);
-                        if (atributo is not null)
-                            atributos.Add(atributo);
-                    }
-                }
-
-                Categoria nuevaCategoria = new()
+                return BadRequest("Categoria invalida.");
+            }
+            try
+            {
+                CreateCategoriaRequest newCategoria = new CreateCategoriaRequest
                 {
                     Nombre = categoria.Nombre,
+                    Atributos = categoria.Atributos,
+                    CategoriaPadreId = categoria.CategoriaPadreId,
                     EsCategoriaPadre = categoria.EsCategoriaPadre,
                     MostrarEnInicio = categoria.MostrarEnInicio,
-                    ImagenNombre = categoria.Imagen?.FileName,
-                    Atributos = atributos,
-                    CategoriaPadre = categoriaPadre
                 };
 
-                await _context.Categorias.AddAsync(nuevaCategoria);
-                await _context.SaveChangesAsync();
+                Stream? imgStream = null;
 
-                await _fileService.SaveFile(new List<IFormFile>() { categoria.Imagen! }, "Imagenes/Categorias");
+                if (categoria.Imagen is not null && categoria.Imagen.Length > 0)
+                {
+                    newCategoria.ImagenNombre = categoria.Imagen.Name;
+                    imgStream = categoria.Imagen.OpenReadStream();
+                }
 
+                await _categoriaService.AddCategoria(newCategoria, imgStream);
                 return Redirect("/admin/categorias");
             }
-
-            return View(categoria);
+            catch (Exception e)
+            {
+                return View(categoria);
+            }
         }
-
-        [HttpGet]
-        [Authorize(Policy = "Admin")]
-        public async Task<Categoria?> GetCategoriaById(int categoriaId) {
-
-            var categoria = await _context.Categorias.FirstOrDefaultAsync(c => c.Id == categoriaId);
-            return categoria;
-        }
-        
 
         [HttpPost]
         [Authorize(Policy = "Admin")]
         public async Task<IActionResult> Feature(int categoriaId, bool featured)
         {
-
-            var categoria = await GetCategoriaById(categoriaId);
-
-            if (categoria is null)
-                return BadRequest(new { msg = "Categoria not found" });
-
-            categoria.MostrarEnInicio = featured;
-
-            _context.Update(categoria);
-            await _context.SaveChangesAsync();
-
-            return Ok(new { msg = featured == true ? "Featured" : "Not featured" });
+            try
+            {
+                await _categoriaService.FeatureCategoria(categoriaId, featured);
+                return Ok("Categoria actualizada correctamente.");
+            }
+            catch (NotFoundException e)
+            { }
+            catch (Exception e) { }
+            return BadRequest("No se pudo actualizar la categoria.");
         }
     }
 }

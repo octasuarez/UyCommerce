@@ -1,4 +1,4 @@
-﻿@model List<Categoria>
+﻿@model UyCommerce.Application.DTOs.Categorias.GetCategoriasCompleteResponse
 @{
     Layout = "AdminLayout";
 }
@@ -22,10 +22,8 @@
             </tr>
         </thead>
         <tbody>
-            @foreach (var c in Model)
+            @foreach (var c in Model.Categorias)
             {
-
-
                 <tr>
                     <td style="height: 100px; width: 100px;align-content:center;">
 
@@ -35,12 +33,13 @@
                         }
                         else
                         {
-                            <img src="~/Imagenes/Categorias/@c.ImagenNombre" style="height:100px;width:100px;object-fit:contain" />
+                            <img src="~/Imagenes/Categorias/@c.ImagenNombre"
+                                 style="height:100px;width:100px;object-fit:contain" />
                         }
 
                     </td>
                     <td>@c.Id</td>
-                    <td>@c.@Localizer["Name"]</td>
+                    <td>@Localizer[(c.Nombre)]</td>
                     <td>@c.Productos?.Count()</td>
                     <td>@c.Atributos?.Count()</td>
                     <td>
@@ -57,45 +56,13 @@
                             }
                         </div>
                     </td>
-                    <td class="align-content-center"><button class="btn btn-light border">@Localizer["See details"]</button></td>
+                    <td class="align-content-center"><button class="btn btn-light border">@Localizer["See details"]</button>
+                    </td>
                 </tr>
             }
         </tbody>
     </table>
 </div>
-
-<script>function FeaturedChanged(e) {
-
-        let categoriaId = e.dataset.categoriaId;
-        let checked = e.checked;
-
-        e.disabled = true;
-
-        $.ajax({
-            url: '/Categoria/Feature',
-            method: 'POST',
-            data: { categoriaId: categoriaId, featured: e.checked },
-            success: function (result) {
-                ShowToast("", result.msg);
-            },
-            error: function (result) {
-                ShowToast(result);
-                console.log(result);
-            },
-            statusCode: {
-                401: function () {
-                    location.href = "/login"
-                }
-            }
-        })
-
-        if (checked === false) {
-            e.removeAttribute("checked");
-        } else {
-            e.setAttribute("checked", "");
-        }
-
-        setTimeout(function () {
-            document.getElementById(e.id).disabled = false;
-        }, 3000)
-    }</script>
+@section Scripts {
+    <script src="~/js/pages/admin/get-categorias.js"></script>
+}

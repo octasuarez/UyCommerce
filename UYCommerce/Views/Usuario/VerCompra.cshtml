@@ -1,4 +1,4 @@
-﻿@model Orden
+﻿@model UyCommerce.Application.DTOs.Ordenes.GetOrdenByIdResponse
 
 <body class="bg-body-tertiary">
 
@@ -27,7 +27,7 @@
             </div>
             <div class="col-auto me-5">
                 <h6 class="fw-bold" style="">@Localizer["STATE"]</h6>
-                <p class="my-0">@Model.Estado</p>
+                <p class="my-0">@Model.Estado.Descripcion</p>
                 <p class="my-0">
                     @if (Model.FechaDeEntrega != null)
                         {@Model.FechaDeEntrega;
@@ -64,7 +64,7 @@
                                          style="height:150px;width:150px;object-fit:contain" />
                                     <div class="d-flex flex-column ms-3">
 
-                                        <a href="/@p.Sku?.Key" class="text-dark fw-semibold mb-3">@p.Nombre</a>
+                                        <a target="_blank" href="/@p.Sku?.Key" class="text-dark fw-semibold mb-3">@p.Nombre</a>
 
                                         @if (p.Sku.AtributosValores != null && p.Sku.AtributosValores.Any())
                                         {

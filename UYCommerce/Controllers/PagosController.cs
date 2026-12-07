@@ -1,56 +1,81 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Security.Claims;
-using System.Threading.Tasks;
-using UYCommerce.Data;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Authorization;
-
-// For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+using System.Security.Claims;
+using UyCommerce.Application.Contracts.ServicesAbstractions;
+using UyCommerce.Domain.Exceptions;
 
 namespace UYCommerce.Controllers
 {
+    [Authorize(Policy = "User")]
     public class PagosController : Controller
     {
-        private readonly ShopContext _context;
+        private readonly ICarritoService _carritoService;
+        private readonly IPagosService _pagosService;
 
-        public PagosController(ShopContext context)
+        public PagosController(ICarritoService carritoService, IPagosService pagosService)
         {
-
-            _context = context;
+            this._carritoService = carritoService;
+            this._pagosService = pagosService;
         }
 
-        // GET: /<controller>/
-        public IActionResult Index()
+        public IActionResult Success()
         {
             return View();
         }
 
         [HttpGet]
-        [Authorize(Policy = "User")]
         [Route("Checkout")]
-        public IActionResult Checkout()
+        public async Task<IActionResult> Checkout()
         {
-            var usuarioID = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            var carrito = _context.Carritos
-                .Include(c => c.Productos)!.ThenInclude(p => p.Sku).ThenInclude(s => s!.Imagenes)
-                .Include(c => c.Productos)!.ThenInclude(p => p.Sku).ThenInclude(s => s!.Producto).ThenInclude(pr => pr!.Marca)
-                .Include(c => c.Productos)!.ThenInclude(p => p.Sku).ThenInclude(s => s!.AtributosValores)!.ThenInclude(a => a.Atributo)
-                .FirstOrDefault(c => c.UsuarioId.ToString() == usuarioID);
-
-
-            return View(carrito);
+            try
+            {
+                var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+                var carrito = await _carritoService.GetCarritoCompleteByUserId(userId);
+                return View(carrito);
+            }
+            catch (NotFoundException) { }
+            catch (Exception) { }
+            return RedirectToAction("/");
         }
 
+        #region paypal
 
-        public IActionResult Success()
+        [HttpPost]
+        [Route("/create-paypal-order")]
+        public async Task<IActionResult> CreateOrder()
         {
+            try
+            {
+                var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+                return Ok(await _pagosService.CreateOrderPaypal(userId));
+            }
+            catch (NotFoundException e)
+            {
+                return NotFound(e.Message);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
 
-            return View();
         }
+
+        [HttpPost]
+        [Route("/orders/{orderID}/capture")]
+        public async Task<IActionResult> CaptureOrder(string? orderID)
+        {
+            try
+            {
+                var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+                return Ok(await _pagosService.CaptureOrderPaypal(orderID,userId));
+            }
+            catch (Exception error)
+            {
+                return BadRequest(error.Message);
+            }
+        }
+
+        #endregion paypal
     }
 }
 

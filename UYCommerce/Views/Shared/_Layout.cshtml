@@ -2,24 +2,24 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - UYCommerce</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/UYCommerce.styles.css" asp-append-version="true" />
-    <script src="~/js/site.js" asp-append-version="true"></script>
-
     <link rel="stylesheet" href="//code.jquery.com/ui/1.11.4/themes/smoothness/jquery-ui.css" />
-    <script src="~/lib/jquery/dist/jquery-3.7.1.min.js"></script>
-    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.js"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.css" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap-utilities.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    
+    <script src="~/lib/jquery/dist/jquery-3.7.1.min.js"></script>
 
+    @* <script src="~/lib/bootstrap/dist/js/bootstrap.min.js"></script> *@
+    @* <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.js"></script> *@
+    @* <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap-utilities.css" /> *@
 </head>
+
 <body style="min-height:100%;padding:0;">
     <header>
         <nav class="navbar navbar-expand-lg navbar-light bg-primary bg-gradient pt-0 pb-2 shadow-sm border-bottom border-dark-subtle text-light">
@@ -35,10 +35,14 @@
                     @*Este es el Search input*@
 
                     <div class="d-flex col-lg-5 mx-lg-5">
-                        <form class="w-100" role="search" asp-controller="Producto" asp-action="BuscarProductosPorQuery" method="get">
+                        <form class="w-100" role="search" asp-controller="Producto" asp-action="BuscarProductosPorQuery"
+                              method="get">
                             <div class="input-group shadow ui-widget">
-                                <input name="query" id="search" class="form-control d-flex py-2" type="search" placeholder="@Localizer["Search"]" aria-label="Search">
-                                <button class="btn btn-light d-flex border" type="submit"><i class="bi bi-search text-dark "></i></button>
+                                <input name="query" id="search" class="form-control d-flex py-2" type="search"
+                                       placeholder="@Localizer["Search"]" aria-label="Search">
+                                <button class="btn btn-light d-flex border" type="submit">
+                                    <i class="bi bi-search text-dark "></i>
+                                </button>
                             </div>
                         </form>
                     </div>
@@ -49,7 +53,7 @@
 
                         <ul class="ms-auto ms-lg-0 navbar-nav d-flex" onclick="window.location.href='/checkout'">
                             <li class="nav-item dropdown">
-                                <a class="nav-link d-flex flex-nowrap" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <a class="nav-link d-flex flex-nowrap" role="button" aria-expanded="false">
                                     <p class="d-inline text-white my-auto d-lg-none">@Localizer["Cart"]</p>
                                     <i class="bi bi-cart-fill text-white fs-4 m-2" style="color:white;"></i>
                                     <p class="d-inline fw-bold text-white">@Context.Session.GetString("cartItems")</p>
@@ -62,15 +66,18 @@
                             @* Cuenta *@
                             <ul class="navbar-nav d-flex mx-2">
                                 <li class="nav-item dropdown">
-                                    <a class="nav-link text-light d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="bi bi-person-circle text-white fs-4 m-2"></i> <p class="d-inline m-0 text-nowrap">@User.FindFirst("FullName")?.Value</p>
+                                    <a class="nav-link text-light d-flex align-items-center" href="#" role="button"
+                                       data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-person-circle text-white fs-4 m-2"></i>
+                                        <p class="d-inline m-0 text-nowrap">@User.FindFirst("FullName")?.Value</p>
                                     </a>
                                     <ul class="dropdown-menu fadein100">
                                         <li><a class="dropdown-item" href="/Compras">@Localizer["My Purchases"]</a></li>
                                         <li><a class="dropdown-item" href="/Reviews">@Localizer["My Reviews"]</a></li>
                                         <li><a class="dropdown-item" href="/Favoritos">@Localizer["WishList"]</a></li>
                                         <li style="border-top:solid 1px lightgray;">
-                                            <a class="dropdown-item" asp-controller="Auth" asp-action="Logout">@Localizer["Sign out"]</a>
+                                            <a class="dropdown-item" asp-controller="Auth"
+                                               asp-action="Logout">@Localizer["Sign out"]</a>
                                         </li>
                                     </ul>
                                 </li>
@@ -81,7 +88,8 @@
                         {
                             <div class="my-auto me-3 text-nowrap">
                                 <a class="text-light me-4 text-decoration-none" href="/Register">@Localizer["Register"]</a>
-                                <a class="text-light me-4 text-decoration-none" asp-controller="Auth" asp-action="Login">@Localizer["Sign in"]</a>
+                                <a class="text-light me-4 text-decoration-none" asp-controller="Auth"
+                                   asp-action="Login">@Localizer["Sign in"]</a>
                             </div>
 
                         }
@@ -94,7 +102,9 @@
                 </div>
 
                 <div class="flex-column flex-lg-auto d-flex mx-auto">
-                    <button class="navbar-toggler d-block d-lg-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#barra" aria-controls="barra" aria-expanded="true" aria-label="Toggle navigation">
+                    <button class="navbar-toggler d-block d-lg-none mb-3" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#barra" aria-controls="barra" aria-expanded="true"
+                            aria-label="Toggle navigation">
                         <span class="navbar-toggler-icon"></span>
                     </button>
                     <ul class="list-unstyled navbar-nav d-lg-flex">
@@ -102,13 +112,8 @@
                         <li>
                             <ul id="barra" class="list-unstyled navbar-nav collapse d-lg-flex">
                                 <li class="me-4">
-                                    <a class="text-light text-decoration-none" href="/Contacto">@Localizer["Contact"]</a>
-                                </li>
-                                <li class="me-4">
-                                    <a class="text-light text-decoration-none" href="/About">@Localizer["About Us"]</a>
-                                </li>
-                                <li class="me-4">
-                                    <a class="text-light text-decoration-none" href="/Faq">FAQ</a>
+                                    <a class="text-light text-decoration-none"
+                                       href="/Contacto">@Localizer["Contact"]</a>
                                 </li>
                             </ul>
                         </li>
@@ -130,55 +135,72 @@
         <footer class="d-flex flex-wrap justify-content-between align-items-center py-3 my-4 border-top">
             <div class="col-md-4 d-flex align-items-center">
                 <a href="/" class="mb-3 me-2 mb-md-0 text-body-secondary text-decoration-none lh-1">
-                    <svg class="bi" width="30" height="24"><use xlink:href="#bootstrap"></use></svg>
+                    <svg class="bi" width="30" height="24">
+                        <use xlink:href="#bootstrap"></use>
+                    </svg>
                 </a>
                 <span class="mb-3 mb-md-0 text-body-secondary">© 2024 Company, Inc</span>
             </div>
 
             <ul class="nav col-md-4 justify-content-end list-unstyled d-flex">
-                <li class="ms-3"><a class="text-body-secondary" target=”_blank” href="https://www.linkedin.com/in/octavio-su%C3%A1rez-pamparatto/"><i class="bi bi-linkedin fs-4"></i></a></li>
-                <li class="ms-3"><a class="text-body-secondary" target=”_blank” href="https://github.com/octasuarez/UyCommerce"><i class="bi bi-github fs-4"></i></a></li>
-                <li class="ms-3"><a class="text-body-secondary" target=”_blank” href="https://instagram.com/octasuarez22"><i class="bi bi-instagram fs-4"></i></a></li>
+                <li class="ms-3">
+                    <a class="text-body-secondary" target=”_blank”
+                       href="https://www.linkedin.com/in/octavio-su%C3%A1rez-pamparatto/">
+                        <i class="bi bi-linkedin fs-4"></i>
+                    </a>
+                </li>
+                <li class="ms-3">
+                    <a class="text-body-secondary" target=”_blank”
+                       href="https://github.com/octasuarez/UyCommerce"><i class="bi bi-github fs-4"></i>
+                   </a>
+                </li>
+                <li class="ms-3">
+                    <a class="text-body-secondary" target=”_blank”
+                       href="https://www.instagram.com/octasuarez25"><i class="bi bi-instagram fs-4"></i>
+                   </a>
+                </li>
             </ul>
         </footer>
     </div>
 
 
-    <script type="text/javascript">$(document).ready(function () {
-            $("#search").autocomplete({
-                source: function (request, response) {
-                    $.ajax({
-                        url: "/Producto/Autocomplete",
-                        type: "POST",
-                        dataType: "json",
-                        data: { query: request.term },
-                        success: function (data) {
+    <script type="text/javascript">
+            document.addEventListener("DOMContentLoaded", function () {
+                $("#search").autocomplete({
+                    source: function (request, response) {
+                        $.ajax({
+                            url: "/Producto/Autocomplete",
+                            type: "POST",
+                            dataType: "json",
+                            data: { query: request.term },
+                            success: function (data) {
 
-                            response($.map(data, function (item) {
-                                return {
-                                    label: item.nombre,
-                                    value: item.nombre,
-                                    link: item.nombreclave,
-                                    img: "/Imagenes/Productos/" + item.img
-                                };
-                            }))
-                        }
-                    })
-                },
-                select: function (event, ui) {
-
-                    console.log(ui.item.img)
-                    location.href = "/" + ui.item.link
+                                response($.map(data, function (item) {
+                                    return {
+                                        label: item.nombre,
+                                        value: item.nombre,
+                                        link: item.nombreClave,
+                                        img: "/Imagenes/Productos/" + item.imagenNombre
+                                    };
+                                }))
+                            }
+                        })
+                    },
+                    select: function (event, ui) {
+                        location.href = "/" + ui.item.link
+                    }
+                }).autocomplete("instance")._renderItem = function (ul, item) {
+                    return $("<li><div><img src='" + item.img + "'><span>" + item.value + "</span></div></li>").appendTo(ul);
                 }
-            }).autocomplete("instance")._renderItem = function (ul, item) {
-                return $("<li><div><img src='" + item.img + "'><span>" + item.value + "</span></div></li>").appendTo(ul);
-            };
+        });</script>
+
+        @await RenderSectionAsync("Scripts", required: false)
 
 
-        })</script>
+        <script src="~/js/site.js" asp-append-version="true"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.js"></script>
+        <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+    </body>
 
-    @await RenderSectionAsync("Scripts", required: false)
-
-</body>
 </html>
 

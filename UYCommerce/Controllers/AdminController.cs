@@ -1,161 +1,115 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using System.Runtime.Serialization;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using UYCommerce.Data;
-using UYCommerce.DTOs;
-using UYCommerce.Models;
-using UYCommerce.Services;
-using UYCommerce.ViewModels;
+using UyCommerce.Application.Contracts.ServicesAbstractions;
+using UyCommerce.Application.DTOs;
+using UyCommerce.Domain.Exceptions;
 
-// For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
 namespace UYCommerce.Controllers
 {
     [Authorize(Policy = "Admin")]
     public class AdminController : Controller
     {
-        private readonly ShopContext _context;
-        private readonly IFileService _fileService;
+        private readonly IOrdenService _ordenService;
+        private readonly IPreguntaService _preguntaService;
+        private readonly IUsuarioService _usuarioService;
+        private readonly IProductoService _productoService;
+        private readonly IReviewService _reviewService;
+        private readonly IAtributoService _atributoService;
+        private readonly IImagesService _imagesService;
 
-        public AdminController(ShopContext context, IFileService fileService)
+        public AdminController(
+             IOrdenService ordenService
+            , IPreguntaService preguntaService
+            , IUsuarioService usuarioService
+            , IProductoService productoService
+            , IReviewService reviewService
+            , IAtributoService atributoService
+            , IImagesService imagesService)
         {
-            _context = context;
-            _fileService = fileService;
+            _ordenService = ordenService;
+            _preguntaService = preguntaService;
+            _usuarioService = usuarioService;
+            _productoService = productoService;
+            _reviewService = reviewService;
+            _atributoService = atributoService;
+            _imagesService = imagesService;
+
         }
 
-        // GET: /<controller>/
         public IActionResult Index()
         {
             return View();
         }
 
+        #region [HttpGet]
+
         [HttpGet]
         public async Task<IActionResult> Dashboard(DateTime? fchDesde, DateTime? fchHasta)
         {
-
-            fchDesde = fchDesde is null ? DateTime.Now.AddMonths(-4).Date : fchDesde;
-            fchHasta = fchHasta is null ? DateTime.Now.Date : fchHasta;
-
-            var ordenes = await _context.Ordenes
-                .Include(o => o.Productos)!.ThenInclude(p => p.Sku).ThenInclude(s => s.Imagenes)
-                .Where(o => o.FechaDeCompra > fchDesde && o.FechaDeCompra < fchHasta).ToListAsync();
-
-            List<PuntoGrafica> puntos = new();
-            List<PuntoGrafica> puntosGanacias = new();
-
-            int i = 0;
-            while (fchDesde.Value.AddMonths(i) < fchHasta.Value)
+            try
             {
-                var fecha = fchDesde.Value.AddMonths(i);
-
-                puntos.Add(new PuntoGrafica
-                {
-                    x = DateTimeFormatInfo.CurrentInfo.GetMonthName(fecha.Month) + " " + fecha.Year,
-                    y = ordenes.Where(o => o.FechaDeCompra.Month == fchDesde.Value.AddMonths(i).Month
-                    && o.FechaDeCompra.Year == fecha.Year).SelectMany(o => o.Productos).Count()
-                });
-
-                puntosGanacias.Add(new PuntoGrafica
-                {
-                    x = DateTimeFormatInfo.CurrentInfo.GetMonthName(fecha.Month) + " " + fecha.Year,
-                    y = (double)ordenes.Where(o => o.FechaDeCompra.Month == fchDesde.Value.AddMonths(i).Month
-                    && o.FechaDeCompra.Year == fecha.Year).Sum(o => o.Total)!
-                });
-
-                i += 1;
+                fchDesde ??= DateTime.Now.AddYears(-1);
+                fchHasta ??= DateTime.Now;
+                return View(await _ordenService.GetDashboard(fchDesde, fchHasta));
             }
-
-
-            DashboardVM result = new()
+            catch (Exception)
             {
-                FechaDesde = (DateTime)fchDesde,
-                FechaHasta = (DateTime)fchHasta,
-                Productos = ordenes.SelectMany(o => o.Productos).ToList(),
-                PuntosVentas = puntos,
-                PuntosGanacias = puntosGanacias,
-                Ordenes = ordenes,
-            };
-
-            return View(result);
+            }
+            return View();
         }
 
-        [HttpGet("admin/preguntas/{orden?}")]
-        public async Task<IActionResult> GetPreguntas(string? orden)
+        [HttpGet("admin/preguntas/{option?}")]
+        public async Task<IActionResult> GetPreguntas(string? option)
         {
-
-            IQueryable<Pregunta> preguntas = _context.Preguntas
-                .Include(p => p.Usuario)
-                .Include(p => p.Producto).ThenInclude(pr => pr.Imagenes)
-                .Include(p => p.Respuesta);
-
-            if (orden == "sin responder")
+            try
             {
-                preguntas = preguntas.Where(p => p.Respuesta == null);
+                var answered = option?.Equals("respondidas");
+                var preguntas = await _preguntaService.GetPreguntas(answered);
+                ViewBag.selected = option;
+                return View("Preguntas", preguntas);
             }
-
-            if (orden == "respondidas")
-            {
-                preguntas = preguntas.Where(p => p.Respuesta != null);
-            }
-
-            ViewBag.selected = orden;
-
-            var resultado = await preguntas.ToListAsync();
-
-            return View("Preguntas", resultado);
+            catch (Exception e) { }
+            return View("Preguntas");
         }
 
         [HttpGet]
         [Route("admin/clientes")]
         public async Task<IActionResult> GetClientes()
         {
-
-            var clientes = await _context.Usuarios
-                .Include(u => u.Carrito).ThenInclude(c => c.Productos)
-                .Include(u => u.Preguntas)
-                .Include(u => u.Ordenes)
-                .Include(u => u.Reviews)
-                .Where(u => u.Rol!.Nombre == "User")
-                .ToListAsync();
-
-            return View(clientes);
+            try
+            {
+                return View(await _usuarioService.GetUsuariosClientes());
+            }
+            catch (Exception e)
+            { }
+            return View();
         }
 
         [HttpGet]
         [Route("admin/productos")]
         public async Task<IActionResult> GetProductos()
         {
-
-            var result = await _context.Productos
-                .Include(p => p.Imagenes)
-                .Include(p => p.Categoria)
-                .Include(p => p.Marca)
-                .Include(p => p.Preguntas)
-                .Include(p => p.Reviews)
-                .Include(p => p.Skus)!.ThenInclude(s => s.Imagenes)
-                .Include(p => p.Skus)!.ThenInclude(s => s.AtributosValores)!.ThenInclude(a => a.Atributo)
-                .ToListAsync();
-            return View(result);
+            try
+            {
+                return View(await _productoService.GetProductosComplete());
+            }
+            catch (Exception e)
+            { }
+            return View();
         }
 
         [HttpGet]
         [Route("admin/atributos")]
         public async Task<IActionResult> GetAtributos()
         {
-
-            var result = await _context.Atributos
-                .Include(a => a.Categorias)
-                .Include(a => a.Productos)
-                .Include(a => a.Valores)
-                .ToListAsync();
-
-            return View(result);
+            try
+            {
+                return View((await _atributoService.GetAtributos()).Atributos);
+            }
+            catch (Exception e)
+            { }
+            return View();
         }
 
 
@@ -163,129 +117,132 @@ namespace UYCommerce.Controllers
         [Route("admin/ordenes")]
         public async Task<IActionResult> GetOrdenes()
         {
-
-            var ordenes = await _context.Ordenes
-                .Include(o => o.Productos)!.ThenInclude(p => p.Sku)
-                .Include(o => o.Direccion)
-                .ToListAsync();
-
-            List<OrdenVM> result = ordenes.Join(_context.Usuarios, o => o.UsuarioId, u => u.Id, (o, u) => new OrdenVM { Orden = o, Usuario = u }).ToList();
-
-
-            return View(result);
+            try
+            {
+                return View(await _ordenService.GetOrdenesUsuarios());
+            }
+            catch (Exception e)
+            { }
+            return View();
         }
 
         [HttpGet]
         [Route("admin/reviews")]
         public async Task<IActionResult> GetReviews()
         {
-
-            var result = await _context.Reviews
-                .Include(r => r.Usuario)
-                .Include(r => r.Producto).ThenInclude(p => p!.Imagenes)
-                .ToListAsync();
-
-            return View(result);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> EliminarReview([FromBody] int reviewId)
-        {
-
-            var review = await _context.Reviews.FirstOrDefaultAsync(r => r.Id == reviewId);
-
-            if (review is null) return BadRequest("no existe esa review");
-
-            _context.Remove(review);
-            await _context.SaveChangesAsync();
-
-            return Ok("Se elimino exitosamente");
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> AgregarRespuesta([FromBody] RespuestaDTO respuesta)
-        {
-
-            var pregunta = await _context.Preguntas.Include(p => p.Respuesta).FirstOrDefaultAsync(p => p.Id == respuesta.PreguntaId);
-
-            if (pregunta is null || string.IsNullOrEmpty(respuesta.Contenido) || pregunta.Respuesta is not null)
-                return new BadRequestObjectResult("No se pudo adjuntar la respuesta");
-
-            Respuesta respuestaNueva = new()
+            try
             {
-                Contenido = respuesta.Contenido,
-                Fecha = DateTime.Now,
-                PreguntaId = pregunta.Id
-            };
-
-            pregunta.Respuesta = respuestaNueva;
-
-            _context.Update(pregunta);
-            await _context.SaveChangesAsync();
-
-            return Ok(new { respuestaNueva.Contenido, respuestaNueva.PreguntaId, respuestaNueva.Fecha });
-
+                return View(await _reviewService.GetReviews());
+            }
+            catch (Exception e) { }
+            return View();
         }
 
         [HttpGet]
         [Route("admin/carousel")]
         public async Task<IActionResult> Carousel()
         {
-
-            var carouselImages = await _context.CarouselImages.ToListAsync();
-
-            return View(carouselImages);
+            try
+            {
+                return View(await _imagesService.GetCarouselImages());
+            }
+            catch (Exception e)
+            { }
+            return View();
         }
+        #endregion [HttpGet]
+
+        #region [HttpPost]
 
         [HttpPost]
         public async Task<IActionResult> DeleteCarouselImage(int imageId)
         {
+            try
+            {
+                await _imagesService.DeleteCarouselImage(imageId);
+            }
+            catch (NotFoundException e)
+            {
+                return NotFound(e.Message);
+            }
+            catch (Exception e)
+            {
+                return StatusCode(500, e.Message);
+            }
 
-            var image = await _context.CarouselImages.FirstOrDefaultAsync(i => i.Id == imageId);
+            return Ok("Imagen borrada existosamente");
+        }
 
-            if (image is null)
-                return BadRequest();
+        [HttpPost]
+        public async Task<IActionResult> EliminarReview([FromBody] int reviewId)
+        {
+            try
+            {
+                await _reviewService.DeleteReview(reviewId);
+            }
+            catch (NotFoundException e)
+            {
+                return NotFound(e.Message);
+            }
 
-            _context.CarouselImages.Remove(image);
-            await _context.SaveChangesAsync();
+            return Ok("Review eliminada exitosamente");
+        }
+        [HttpPost]
+        public async Task<IActionResult> AgregarRespuesta([FromBody] RespuestaDTO respuesta)
+        {
+            try
+            {
+                await _preguntaService.UpdatePreguntaRespuesta(respuesta);
+            }
+            catch (NotFoundException e)
+            {
+                return NotFound(e.Message);
+            }
+            catch (Exception e)
+            {
+                return BadRequest(e.Message);
+            }
+            return Ok(new { respuesta.Contenido, respuesta.PreguntaId, DateTime.Now });
 
-            _fileService.DeleteFile(new List<string>() { image.Name }, "Imagenes/Carousel");
-
-            return Ok();
         }
 
         [HttpPost]
         public async Task<IActionResult> CreateCarouselImage(IFormFile file)
         {
-
-            CarouselImage image = new() { Name = file.FileName };
-            _context.CarouselImages.Add(image);
-            await _context.SaveChangesAsync();
-
-            await _fileService.SaveFile(new List<IFormFile>() { file }, "Imagenes/Carousel");
-
+            if (file is null || file.Length <= 0) return BadRequest("Imagen invalida");
+            try
+            {
+                using var fileStream = file.OpenReadStream();
+                await _imagesService.AddCarouselImage(file.Name, fileStream);
+            }
+            catch (Exception e)
+            {
+                return BadRequest(e.Message);
+            }
             return Ok();
         }
 
         [HttpPost]
         public async Task<IActionResult> ChangeCarouselImage(IFormFile file, int imageId)
         {
-
-            var image = await _context.CarouselImages.FirstOrDefaultAsync(i => i.Id == imageId);
-
-            if (image is null)
-                return BadRequest();
-
-            image.Name = file.FileName;
-
-            _context.Update(image);
-            await _context.SaveChangesAsync();
-
-            await _fileService.SaveFile(new List<IFormFile>() { file }, "Imagenes/Carousel");
-            _fileService.DeleteFile(new List<string>() { image.Name }, "Imagenes/Carousel");
-
+            if (file is null || file.Length <= 0) return BadRequest("Imagen invalida");
+            try
+            {
+                var stream = file.OpenReadStream();
+                await _imagesService.UpdateCarouselImage(imageId, file.Name, stream);
+            }
+            catch (NotFoundException e)
+            {
+                return NotFound(e.Message);
+            }
+            catch (Exception e)
+            {
+                return BadRequest(e.Message);
+            }
             return Ok();
         }
+
+        #endregion [HttpPost]
     }
 }
 

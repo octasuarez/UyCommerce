@@ -1,32 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Security.Claims;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authentication;
+﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using UYCommerce.Data;
-using UYCommerce.Models;
-using UYCommerce.Services;
+using System.Security.Claims;
+using UyCommerce.Application.Contracts.ServicesAbstractions;
+using UyCommerce.Domain.Exceptions;
+using UYCommerce.ViewModels;
+using UyCommerce.Application.DTOs.Usuarios;
 
 namespace UYCommerce.Controllers
 {
     public class AuthController : Controller
     {
-        private readonly IEmailService _emailService;
-        private readonly ShopContext _context;
-
-        public AuthController(ShopContext context, IEmailService emailService)
-        {
-            _emailService = emailService;
-            _context = context;
-        }
+        private readonly IAuthService _authService;
+        public AuthController(IAuthService authService) => this._authService = authService;
 
         [HttpGet]
         [Route("Login")]
-        public IActionResult Login(string? returnUrl)
+        public IActionResult Login()
         {
             return View();
         }
@@ -35,82 +25,42 @@ namespace UYCommerce.Controllers
         [Route("Login")]
         public async Task<IActionResult> Login(LoginModel loginModel)
         {
-
             if (ModelState.IsValid)
             {
-
-                var usuario = await _context.Usuarios
-                    .Include(u => u.Rol)
-                    .Include(u => u.Carrito).ThenInclude(c => c.Productos)
-                    .FirstOrDefaultAsync(u => u.Email!.ToLower() == loginModel.Email!.ToLower());
-
-
-                if (usuario is null)
+                try
                 {
-                    ViewBag.msjLogin = "No existe ese usuario";
-                    return View("Login", loginModel);
-                }
-                if (usuario.Password != loginModel.Password)
-                {
-                    ViewBag.msjLogin = "Contraseña incorrecta";
-                    return View("Login", loginModel);
-                }
-                if (usuario.Activo == false)
-                {
-                    ViewBag.msjLogin = "Usuario inactivo";
-                    return View("Login", loginModel);
-                }
-
-
-                var claims = new List<Claim>
+                    var usuario = await _authService.AuthenticateUsuario(loginModel.Email.ToLower(), loginModel.Password);
+                    if (usuario != null)
                     {
-                    new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-                    new Claim(ClaimTypes.Name, usuario.Email!),
-                    new Claim("FullName", usuario.Nombre!),
-                    new Claim(ClaimTypes.Role, usuario.Rol!.Nombre!),
-                    new Claim("CarritoId", usuario.Carrito.Id.ToString()),
-                    };
-
-                var claimsIdentity = new ClaimsIdentity(
-                    claims, CookieAuthenticationDefaults.AuthenticationScheme);
-
-
-                var authProperties = new AuthenticationProperties
+                        var claims = new List<Claim>{
+                            new(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
+                            new(ClaimTypes.Name, usuario.Email!),
+                            new("FullName", usuario.Nombre!),
+                            new(ClaimTypes.Role, usuario.Rol.ToString()),
+                            new("CarritoId", usuario.Carrito.Id.ToString()),
+                        };
+                        var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+                        var authProperties = new AuthenticationProperties
+                        {
+                            AllowRefresh = true,
+                            IsPersistent = loginModel.RememberMe,
+                        };
+                        await HttpContext.SignInAsync(
+                            CookieAuthenticationDefaults.AuthenticationScheme,
+                            new ClaimsPrincipal(claimsIdentity),
+                            authProperties);
+                        HttpContext.Session.SetString("cartItems", usuario.Carrito.Productos.Count.ToString());
+                        return (usuario.Rol == AuthenticateUsuarioRol.Admin) ? RedirectToAction("Dashboard", "Admin") : RedirectToAction("Index", "Home");
+                    }
+                }
+                catch (NotFoundException)
                 {
-                    AllowRefresh = true,
-                    // Refreshing the authentication session should be allowed.
-
-                    //ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(10),
-                    // The time at which the authentication ticket expires. A 
-                    // value set here overrides the ExpireTimeSpan option of 
-                    // CookieAuthenticationOptions set with AddCookie.
-
-                    IsPersistent = loginModel.RememberMe,
-                    // Whether the authentication session is persisted across 
-                    // multiple requests. When used with cookies, controls
-                    // whether the cookie's lifetime is absolute (matching the
-                    // lifetime of the authentication ticket) or session-based.
-
-                    //IssuedUtc = <DateTimeOffset>,
-                    // The time at which the authentication ticket was issued.
-
-                    //RedirectUri = <string>
-                    // The full path or absolute URI to be used as an http 
-                    // redirect response value.
-                };
-
-                await HttpContext.SignInAsync(
-                    CookieAuthenticationDefaults.AuthenticationScheme,
-                    new ClaimsPrincipal(claimsIdentity),
-                    authProperties);
-
-                HttpContext.Session.SetString("cartItems", usuario.Carrito.Productos!.Count.ToString());
-
-                if (usuario.Rol!.Nombre! == "Admin") return RedirectToAction("Dashboard", "Admin");
-
-                return RedirectToAction("Index", "Home");
+                }
+                catch (Exception)
+                {
+                }
             }
-
+            ViewBag.msjLogin = "Usuario o contraseña incorrectos.";
             return View("Login", loginModel);
         }
 
@@ -118,52 +68,32 @@ namespace UYCommerce.Controllers
         [Route("Register")]
         public IActionResult AgregarUsuario()
         {
-
             return View("Register");
         }
 
         [HttpPost]
         [Route("Register")]
-        public async Task<IActionResult> AgregarUsuario(RegisterModel registerModel)
+        public async Task<IActionResult> Register(RegisterModel registerModel)
         {
-
-            if (ModelState.IsValid)
+            if (ModelState.IsValid && registerModel.Password == registerModel.ConfirmPassword)
             {
-                var usuarioExiste = _context.Usuarios.FirstOrDefault(u => u.Email == registerModel.Email);
-                if (usuarioExiste is not null)
-                    return View("Register");
-
-                var rol = await _context.Roles.FirstOrDefaultAsync(r => r.Nombre == "User");
-
-                Usuario usuario = new()
+                try
                 {
-                    Nombre = registerModel.Nombre,
-                    Email = registerModel.Email.ToLower(),
-                    Password = registerModel.Password,
-                    Rol = rol
-                };
-
-                await _context.Usuarios.AddAsync(usuario);
-                await _context.SaveChangesAsync();
-
-                LoginModel loginModel = new() { Email = registerModel.Email, Password = registerModel.Password };
-                return await Login(loginModel);
-
-                //return RedirectToAction("Index", "Home");
+                    var success = await _authService.RegisterUsuario(registerModel.Nombre, registerModel.Email, registerModel.Password);
+                    if (success) return await Login(new LoginModel { Email = registerModel.Email, Password = registerModel.Password });
+                }
+                catch (Exception)
+                {
+                }
             }
-
-            return View("Register");
+            return View("Register", registerModel);
         }
 
         [HttpGet]
         public async Task<IActionResult> Logout()
         {
-
-            await HttpContext.SignOutAsync(
-       CookieAuthenticationDefaults.AuthenticationScheme);
-
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             HttpContext.Session.SetString("cartItems", "");
-
             return RedirectToAction("Login", "Auth");
         }
 
@@ -171,7 +101,6 @@ namespace UYCommerce.Controllers
         [Route("RecuperarPwd")]
         public IActionResult RecuperarPassword()
         {
-
             return View("RecuperarPwd");
         }
 
@@ -179,61 +108,29 @@ namespace UYCommerce.Controllers
         [Route("RecuperarPassword")]
         public async Task<IActionResult> RecuperarPassword(string email)
         {
-
-            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == email);
-
-            if (usuario != null)
+            try
             {
-                var codigoExiste = await _context.Codigos.FirstOrDefaultAsync(c => c.UsuarioId == usuario.Id);
-                if (usuario.Activo == true)
-                {
-                    usuario.Activo = false;
-                    _context.Usuarios.Update(usuario);
-                }
-
-                Codigo? codigo = new();
-
-                if (codigoExiste is not null)
-                {
-                    if (codigoExiste.FechaExpiracion > DateTime.Now)
-                    {
-                        codigo = codigoExiste;
-                    }
-                    else
-                    {
-                        codigoExiste = new Codigo(Guid.NewGuid().ToString()[..5], usuario.Id);
-                        _context.Codigos.Update(codigoExiste);
-                    }
-                }
-                else
-                {
-                    codigo = new Codigo(Guid.NewGuid().ToString()[..6], usuario.Id);
-                    await _context.Codigos.AddAsync(codigo);
-                }
-
-                var content = "Tu codigo es: " + codigo.CodigoRecuperacion;
-                Message message = new(email, "UyCommerce Recuperacion Contraseña", content);
-
-                _emailService.SendEmail(message);
-
-                await _context.SaveChangesAsync();
-
-                return View("CodigoRecuperacion", usuario.Id);
+                var request = HttpContext.Request;
+                var baseUrl = $"{request.Scheme}://{request.Host}{request.PathBase}/VerificarCodigoRecuperacion";
+                await _authService.CreateRecuperacionPassword(email, baseUrl);
             }
-
+            catch (Exception)
+            {
+            }
             return View("RecuperarPwd");
         }
 
-        [HttpPost]
-        public async Task<IActionResult> VerificarCodigoRecuperacion(string codigo, int usrId)
+        [HttpGet]
+        [Route("/VerificarCodigoRecuperacion/{codigo}")]
+        public async Task<IActionResult> VerificarCodigoRecuperacion(string codigo)
         {
-
-            var codigoDB = await _context.Codigos.FirstOrDefaultAsync(c => c.CodigoRecuperacion == codigo);
-
-            if (codigoDB is null || codigoDB.UsuarioId != usrId)
-                return View("NotFound");
-
-            return View("CambiarPwd", new PasswordRecuperacionModel { Codigo = codigoDB.CodigoRecuperacion });
+            try
+            {
+                var codigoIsValid = await _authService.VerifyCodigoRecuperacion(codigo);
+                if (codigoIsValid) return View("CambiarPwd", new PasswordRecuperacionModel { Codigo = codigo });
+            }
+            catch (Exception) { }
+            return View("NotFound");
         }
 
         [HttpPost]
@@ -241,26 +138,15 @@ namespace UYCommerce.Controllers
         {
             if (ModelState.IsValid)
             {
-                var codigoDB = await _context.Codigos.FirstOrDefaultAsync(c => c.CodigoRecuperacion == request.Codigo);
-
-                if (codigoDB is null)
+                try
                 {
-                    ViewBag.msg = "No existe ese codigo";
-                    return View("CambiarPwd");
-                }
-
-                var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == codigoDB.UsuarioId);
-
-                if (usuario is not null)
-                {
-                    usuario.Password = request.Password;
-                    usuario.Activo = true;
-                    _context.Update(usuario);
-                    _context.Remove(codigoDB);
-                    await _context.SaveChangesAsync();
+                    await _authService.ChangePasswordUsuario(request.Codigo, request.Email, request.Password);
                     return Redirect("/Login");
                 }
-                return View("NotFound");
+                catch (Exception)
+                {
+                    return View("NotFound");
+                }
             }
             return View("CambiarPwd", request);
         }

@@ -1,123 +1,89 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Security.Claims;
-using System.Text.Json;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using UYCommerce.Data;
-using UYCommerce.Models;
-
-// For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+using UyCommerce.Domain.Exceptions;
+using UyCommerce.Application.Contracts.ServicesAbstractions;
+using System.Security.Claims;
+using UYCommerce.ViewModels;
 
 namespace UYCommerce.Controllers
 {
     [Authorize(Policy = "User")]
     public class CarritoController : Controller
     {
+        private readonly ICarritoService _carritoService;
 
-
-        private readonly ShopContext _context;
-
-        public CarritoController(ShopContext context)
+        public CarritoController(ICarritoService carritoService)
         {
-
-            _context = context;
+            this._carritoService = carritoService;
         }
-
         public IActionResult Index()
         {
             return View();
         }
 
-        /// <summary>
-        /// Agrega un producto al carrito si no existe. Aumenta o disminuye la cantidad del producto si ya existe.
-        /// </summary>
-        /// <param name="request"></param>
-        /// <returns></returns>
         [HttpPost]
-        public JsonResult AgregarProductoAlCarrito(AddToCartModel request)
+        public async Task<JsonResult> AgregarProductoAlCarrito(AddToCartModel request)
         {
-            Carrito? carrito = GetCarrito();
-
-            if (carrito is not null)
+            string errorMsg;
+            if (!int.TryParse(request.skuId, out int skuId)
+                || !int.TryParse(request.quantity, out int quantity))
             {
-                var sku = _context.Skus.FirstOrDefault(s => s.Id == int.Parse(request.skuId));
-
-                var productoCarrito = carrito.Productos!.FirstOrDefault(p => p.SkuId == int.Parse(request.skuId));
-                int qty = 0;
-                var cantidad = int.Parse(request.quantity);
-
-                if (productoCarrito is null && cantidad > 0 && cantidad <= sku?.Stock)
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+                errorMsg = "invalid numbers";
+            }
+            else
+            {
+                try
                 {
-                    ProductoCarrito nuevoProductoCarrito = new() { Cantidad = cantidad, SkuId = int.Parse(request.skuId) };
-                    carrito.Productos!.Add(nuevoProductoCarrito);
+                    var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+                    var qty = await _carritoService.AddProductoCarrito(userId, skuId, quantity);
+                    HttpContext.Session.SetString("cartItems", qty.ToString());
+                    return new JsonResult(new { qty });
                 }
-                else if (productoCarrito is not null && (cantidad + productoCarrito.Cantidad) <= sku?.Stock)
+                catch (NotFoundException e)
                 {
-                    carrito.Productos!.FirstOrDefault(p => p.Equals(productoCarrito))!.Cantidad += cantidad;
-                    qty = carrito.Productos!.FirstOrDefault(p => p.Equals(productoCarrito))!.Cantidad;
-                    if (qty == 0)
-                        carrito.Productos!.Remove(carrito.Productos!.FirstOrDefault(p => p.SkuId == productoCarrito.SkuId)!);
+                    Response.StatusCode = StatusCodes.Status404NotFound;
+                    errorMsg = e.Message;
+                }
+                catch (ArgumentOutOfRangeException e)
+                {
+                    Response.StatusCode = StatusCodes.Status400BadRequest;
+                    errorMsg = e.Message;
+                }
+                catch (Exception e)
+                {
+                    Response.StatusCode = StatusCodes.Status500InternalServerError;
+                    errorMsg = e.Message;
+                }
+            }
+            return Json(new { success = false, error = errorMsg });
+        }
+
+        [HttpPost]
+        public async Task EliminarProductoCarrito(string skuId)
+        {
+            try
+            {
+                if (!int.TryParse(skuId, out int sku))
+                {
+                    Response.StatusCode = StatusCodes.Status400BadRequest;
                 }
                 else
                 {
-                    return new JsonResult(new EmptyResult());
+                    var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+                    int cartItems = await _carritoService.DeleteProductoCarrito(userId, sku);
+                    HttpContext.Session.SetString("cartItems", cartItems.ToString());
                 }
-
-                _context.Update(carrito);
-                _context.SaveChanges();
-                HttpContext.Session.SetString("cartItems", carrito.Productos!.Count.ToString());
-
-                return new JsonResult(new { qty });
             }
-
-            return new JsonResult(new EmptyResult());
-
-        }
-
-        /// <summary>
-        /// Elimina un producto del carrito.
-        /// </summary>
-        /// <param name="skuId"></param>
-        [HttpPost]
-        public void EliminarProductoCarrito(string skuId)
-        {
-
-            Carrito? carrito = GetCarrito();
-
-            if (carrito != null && carrito.Productos != null)
+            catch (NotFoundException e)
             {
-                var productoCarrito = carrito.Productos.FirstOrDefault(p => p.SkuId == int.Parse(skuId));
-
-                if (productoCarrito != null)
-                {
-                    carrito.Productos.Remove(productoCarrito);
-                    _context.Update(carrito);
-                    _context.SaveChanges();
-                    HttpContext.Session.SetString("cartItems", carrito.Productos!.Count.ToString());
-
-                }
+                Response.StatusCode = StatusCodes.Status404NotFound;
+            }
+            catch (Exception e)
+            {
+                Response.StatusCode = StatusCodes.Status500InternalServerError;
             }
         }
-
-        /// <summary>
-        /// Retorna el carrito del usuario sea que este logueado o no.
-        /// </summary>
-        /// <returns></returns>
-        private Carrito? GetCarrito()
-        {
-            var carrito = new Carrito() { Productos = new List<ProductoCarrito>() };
-
-            carrito = _context.Carritos
-                .Include(c => c.Productos)!.ThenInclude(p => p.Sku).ThenInclude(s => s.Imagenes)
-                .FirstOrDefault(c => c.UsuarioId == int.Parse(User.FindFirst("CarritoId")!.Value));
-
-            return carrito;
-        }
-
     }
 }
 

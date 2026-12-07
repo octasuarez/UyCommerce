@@ -1,4 +1,5 @@
-﻿@model VerProductoVM
+﻿@using UyCommerce.Application.DTOs.Productos;
+@model GetSkuByKeyResponse
 
 <body>
     <div class="container-lg-fluid p-3 col-lg-10 mx-lg-auto">
@@ -14,24 +15,29 @@
                         <span class="visually-hidden">Home</span>
                     </a>
                 </li>
-                @if (Model.Categoria != null && Model.Categoria.CategoriaPadre != null)
+                @if (Model.Categoria != null && !string.IsNullOrEmpty(Model.Categoria.CategoriaPadreNombre))
                 {
                     <li class="breadcrumb-item" aria-current="page">
                         <a class="link-body-emphasis fw-semibold text-decoration-none"
-                           href="/c/@Model.Categoria.CategoriaPadre.Nombre">
-                            @Localizer[Model.Categoria.CategoriaPadre.Nombre!]
+                           href="/c/@Model.Categoria.CategoriaPadreNombre">
+                            @Localizer[Model.Categoria.CategoriaPadreNombre]
                         </a>
                     </li>
                     <li class="breadcrumb-item" aria-current="page">
                         <a class="link-body-emphasis fw-semibold text-decoration-none"
                            href="/c/@Model.Categoria.Nombre">
-                            @Localizer[Model.Categoria.Nombre!]
+                            @Localizer[Model.Categoria.Nombre]
                         </a>
                     </li>
                 }
                 else if (Model.Categoria != null)
                 {
-                    <li class="breadcrumb-item active" aria-current="page">@Localizer[Model.Categoria.Nombre!]</li>
+                    <li class="breadcrumb-item active" aria-current="page">
+                        <a class="link-body-emphasis fw-semibold text-decoration-none"
+                           href="/c/@Model.Categoria.Nombre">
+                            @Localizer[Model.Categoria.Nombre]
+                        </a>
+                    </li>
                 }
                 <li class="breadcrumb-item active" aria-current="page">@Model.Sku.Nombre</li>
 
@@ -47,14 +53,14 @@
 
                     <img id="imgmain" class="magniflier object-fit-contain d-flex mx-auto img-fluid"
                          style="height:600px;width:600px;"
-                         src="~/Imagenes/Productos/@Model.Sku.Imagenes!.ElementAt(0).ImagenNombre" />
+                         src="~/Imagenes/Productos/@Model.Sku.Imagenes!.ElementAt(0)" />
 
                     <ul class="list-unstyled d-flex">
                         <li class="me-2">
                             <img onmouseover="cambiarImagen(this)"
                                  class="object-fit-contain active-img"
                                  style="height:100px;width:100px;"
-                                 src="~/Imagenes/Productos/@Model.Sku.Imagenes!.ElementAt(0).ImagenNombre" />
+                                 src="~/Imagenes/Productos/@Model.Sku.Imagenes!.ElementAt(0)" />
                         </li>
                         @if (Model.Sku.Imagenes!.Count > 1)
                         {
@@ -64,7 +70,7 @@
                                     <img onmouseover="cambiarImagen(this)"
                                          class="object-fit-contain"
                                          style="height:100px;width:100px;"
-                                         src="~/Imagenes/Productos/@Model.Sku.Imagenes!.ElementAt(i).ImagenNombre" />
+                                         src="~/Imagenes/Productos/@Model.Sku.Imagenes!.ElementAt(i)" />
                                 </li>
 
                             }
@@ -77,19 +83,23 @@
 
             @*Detalles del producto y sus atributos*@
 
-            <div id="detalles" class="col-auto col-lg-6 border p-3" style="height:fit-content;position:relative;">
-                <p class="text-secondary p-0 m-0">@Model.Sku.Producto?.VecesComprado @Localizer["Sold"]</p>
+            <div id="detalles"
+                 class="col-auto col-lg-6 border p-3"
+                 style="height:fit-content;position:relative;"
+                 data-sku-key="@Model.Sku.Producto.NombreClave"
+                 data-producto-id="@Model.Sku.Producto.Id">
+                <p class="text-secondary p-0 m-0">@Model.Sku.Producto.VecesComprado @Localizer["Sold"]</p>
                 <h1 class="mb-2">@Model.Sku.Nombre</h1>
                 @if (Model.Sku.Producto?.Reviews is not null)
                 {
                     <ul class="p-0 mb-2">
                         <li class="d-inline">
-                            <p class="d-inline">@Model.Sku.Producto!.GetPuntuacionPromedio()</p>
+                            <p class="d-inline">@Model.Sku.Producto.Puntuacion</p>
                         </li>
                         @for (int i = 0; i < 5; i++)
                         {
                             <li class="d-inline text-warning p-0">
-                                <i class="bi bi-star-fill @(i <  Model.Sku.Producto!.GetPuntuacionPromedio() ? "bi-star-fill" : "bi-star" )"></i>
+                                <i class="bi bi-star-fill @(i < Model.Sku.Producto.Puntuacion ? "bi-star-fill" : "bi-star")"></i>
                             </li>
                         }
                         <li class="d-inline">
@@ -129,19 +139,19 @@
                     <div class="my-5">
                         @for (int i = 0; i < Model.Opciones!.Count(); i++)
                         {
-                            <h6 style="font-weight:bold;margin-top:1em;">@Model.Opciones.ElementAt(i).Key.Nombre:</h6>
+                            <h6 style="font-weight:bold;margin-top:1em;">@Model.Opciones.ElementAt(i).Nombre:</h6>
 
-                            <select class="form-select" name="@Model.Opciones.ElementAt(i).Key.Nombre" id="@i" onchange="cambioAtributo(this)">
+                            <select class="form-select" name="@Model.Opciones.ElementAt(i).Nombre" id="@i" onchange="cambioAtributo(this)">
 
-                                @foreach (var atributo in Model.Opciones.ElementAt(i))
+                                @foreach (var valor in Model.Opciones.ElementAt(i).Valores)
                                 {
-                                    if (Model.Sku!.AtributosValores!.Contains(atributo))
+                                    if (Model.Sku!.AtributosValores!.FirstOrDefault(v => v.Valor == valor) != null)
                                     {
-                                        <option value="@atributo.Valor" selected>@atributo.Valor</option>
+                                        <option value="@valor" selected>@valor</option>
                                     }
                                     else
                                     {
-                                        <option value="@atributo.Valor">@atributo.Valor</option>
+                                        <option value="@valor">@valor</option>
                                     }
                                 }
                             </select>
@@ -159,58 +169,40 @@
                     }
                     else
                     {
-                        <div class="form-row mt-5">
-
-                            <div class="mb-3 mx-auto">
-                                <p class="text-success mb-0">@Localizer["In Stock"]</p>
-                                <p class="d-inline">@Localizer["Quantity:"]</p>
-
-                                <select id="qty" class="d-inline">
-                                    @for (int i = 1; i < Model.Sku.Stock + 1; i++)
+                        <div class="form-row mt-3 align-items-center">
+                            <p class="text-success mb-0">@Localizer["In Stock"]</p>
+                            <div class="d-flex align-items-center">
+                                <div class="">
+                                    <div class="d-flex">
+                                        <p class="my-auto">@Localizer["Quantity:"]</p>
+                                        <select id="qty" class="form-select ms-1">
+                                            @for (int i = 1; i < Model.Sku.Stock + 1; i++)
+                                            {
+                                                <option value=@i>@i</option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mx-auto w-75">
+                                    @if (!Model.IsAuthenticated)
                                     {
-                                        <option value=@i>@i</option>
+                                        <a style="" value="@Model.Sku.Id" href="/Login"
+                                           class="fw-semibold my-auto fs-5 form-control btn btn-primary bg-gradient py-2">
+                                            @Localizer["Add to cart"] <i class="bi bi-cart-fill"></i>
+                                        </a>
                                     }
-                                </select>
-                            </div>
-
-                            <div class="form-row input-group mx-auto" style="width:70%;">
-                                @if (!User.Identity!.IsAuthenticated)
-                                {
-                                    <a style="" value="@Model.Sku.Id" href="/Login"
-                                       class="fs-5 form-control btn btn-primary bg-gradient py-2 mb-2">
-                                        @Localizer["Add to cart"] <i class="bi bi-cart-fill"></i>
-                                    </a>
-                                }
-                                else
-                                {
-                                    <button value="@Model.Sku.Id" onclick="AgregarProductoAlCarrito(this)"
-                                            class="fs-5 form-control btn btn-primary bg-gradient py-2 mb-2">
-                                        @Localizer["Add to cart"] <i class="bi bi-cart-fill"></i>
-                                    </button>
-                                }
+                                    else
+                                    {
+                                        <button value="@Model.Sku.Id" onclick="AgregarProductoAlCarrito(this)"
+                                                class="fw-semibold my-auto fs-5 form-control btn btn-primary bg-gradient py-2">
+                                            @Localizer["Add to cart"] <i class="bi bi-cart-fill"></i>
+                                        </button>
+                                    }
+                                </div>
                             </div>
 
                         </div>
                     }
-                }
-                else
-                {
-                    <div class="form-row">
-                        <div class="form-row input-group">
-                            <div class="input-grpup-prepend col-2">
-                                <input class="form-control text-center fs-5 fw-semibold py-2"
-                                       type="number" inputmode="numeric" min="1" required value="1" />
-                            </div>
-                            <button disabled onclick="AgregarProductoAlCarrito(this)"
-                                    class="fs-5 form-control btn btn-primary py-2 fw-semibold mb-2">
-                                @Localizer["Add to cart"] <i class="bi bi-cart-fill"></i>
-                            </button>
-                        </div>
-                        <button disabled type="submit"
-                                class="form-control btn btn-primary py-2 fw-semibold fs-5">
-                            @Localizer["Buy"]
-                        </button>
-                    </div>
                 }
             </div>
         </div>
@@ -227,8 +219,8 @@
 
             <h3 class="text-center">@Localizer["Questions"]</h3>
 
-            <h5 id="pcount" data-count=@Model.Sku?.Producto?.Preguntas!.Count>
-                @Model.Sku?.Producto?.Preguntas?.Count @Localizer["Questions"]
+            <h5 id="pcount" data-count=@Model.Sku.Producto.Preguntas.Count>
+                @Model.Sku.Producto.Preguntas.Count @Localizer["Questions"]
             </h5>
 
             <div class="row mb-4 mt-3">
@@ -252,17 +244,17 @@
 
             <div class="my-5" id="Preguntas">
 
-                @if (Model.Sku?.Producto?.Preguntas != null && Model.Sku.Producto.Preguntas.Any())
+                @if (Model.Sku.Producto.Preguntas != null && Model.Sku.Producto.Preguntas.Any())
                 {
                     foreach (var p in Model.Sku.Producto.Preguntas)
                     {
-                        <h5>@p.Usuario.Nombre</h5>
+                        <h5>@p.NombreUsuario</h5>
                         <p>@p.Contenido</p>
                         <p class="fs-6 fw-lighter">@p.Fecha</p>
 
                         if (p.Respuesta != null)
                         {
-                            <p>@p.Respuesta.Contenido</p>
+                            <p>@p.Respuesta</p>
                         }
                     }
                 }
@@ -279,26 +271,26 @@
         @*Reviews*@
 
         <div id="reviews" class="w-100">
-            @if (Model.Reviews != null && Model.Reviews.Any())
+            @if (Model.Sku.Producto.Reviews != null && Model.Sku.Producto.Reviews.Any())
             {
-                <h3 class="text-center mb-3">@Model.Reviews.Count() Reviews</h3>
+                <h3 class="text-center mb-3">@Model.Sku.Producto.Reviews.Count() Reviews</h3>
 
-                <h5 class="text-center">@Localizer["Average rating"] @Model.GetPuntuacionPromedio()</h5>
+                <h5 class="text-center">@Localizer["Average rating"] @Model.Sku.Producto.Puntuacion</h5>
 
                 <ul class="list-unstyled">
-                    @foreach (var r in Model.Reviews)
+                    @foreach (var r in Model.Sku.Producto.Reviews)
                     {
                         <li class="py-2">
 
                             <div class="d-flex align-items-center">
 
                                 <i class="bi bi-person-circle fs-2 me-2" style="color:slategray;"></i>
-                                <p class="fs-5 me-4 mb-0">@r.Usuario!.Nombre</p>
+                                <p class="fs-5 me-4 mb-0">@r.UsuarioNombre</p>
                                 <ul class="d-block row text-center p-0 align-items-center">
                                     @for (int i = 0; i < 5; i++)
                                     {
                                         <li class="d-inline text-warning p-0 me-1">
-                                            <i class="bi bi-star-fill @(i < r.Puntuacion ? "bi-star-fill" : "bi-star" )"></i>
+                                            <i class="bi bi-star-fill @(i < r.Puntuacion ? "bi-star-fill" : "bi-star")"></i>
                                         </li>
                                     }
                                 </ul>
@@ -331,7 +323,7 @@
                             {
                                 <div id="@s.Id" class="card product-card m-lg-3 mb-3 mb-lg-0 child" style="height:600px;width: 380px;min-width:380px;">
                                     <a onclick="AgregarAFavoritos(this)" class="product-like-icon" data-tip="Add to Wishlist">
-                                        @if (Model.Favoritos is not null && Model.Favoritos.Contains(s))
+                                        @if (s.EsFavorito)
                                         {
                                             <i class="bi bi-heart-fill text-danger position-absolute end-0 p-2 fs-4 text-secondary"></i>
                                         }
@@ -342,7 +334,7 @@
                                     </a>
                                     <a href="/@s.Key" class="text-decoration-none text-reset">
                                         <img class="card-img-top" style="height:400px;min-width:100%;object-fit:contain;"
-                                             src="~/Imagenes/Productos/@s.Imagenes!.ElementAt(0).ImagenNombre" alt="Producto">
+                                             src="~/Imagenes/Productos/@s.Imagenes!.ElementAt(0)" alt="Producto">
                                     </a>
                                     <div class="card-body">
                                         <ul class="text-center p-0">
@@ -350,7 +342,7 @@
                                             @for (int i = 0; i < 5; i++)
                                             {
                                                 <li class="d-inline text-warning p-0 me-1">
-                                                    <i class="bi @(i < s.Producto!.GetPuntuacionPromedio() ? "bi-star-fill" : "bi-star" )"></i>
+                                                    <i class="bi @(i < s.Producto.Puntuacion ? "bi-star-fill" : "bi-star")"></i>
                                                 </li>
                                             }
                                         </ul>
@@ -376,329 +368,7 @@
 
     </div>
 
-
-    <script>function cambioAtributo(e) {
-
-    let loading =
-    `<div class="overlay">
-    <div class="overlay bg-light fadein50" style="z-index:100;"></div>
-         <div class="d-flex justify-content-center h-100 overlay">
-            <div class="spinner-border mx-auto my-auto" role="status">
-                 <span class="visually-hidden">Loading...</span>
-            </div>
-        </div>
-    </div>`;
-
-    let detalles = document.getElementById('detalles');
-    detalles.innerHTML += loading;
-
-    var url = "/@Model.Sku?.Producto?.NombreClave";
-                     if (e.id == 0) {
-
-                        window.location.href = (url + `-${e.value}`).toLowerCase();
-
-                    } else {
-
-                         let selects = e.parentElement.querySelectorAll('select');
-                    for (i = 0; i < selects.length; i++) {
-                        url = url + "-" + selects[i].value;
-                    }
-                    window.location.href = url.toLowerCase();
-                    }
-}
-    </script>
-
-    <script>
-    function AgregarProductoAlCarrito(e) {
-
-        if ("@Model.Sku" != null) {
-
-            let qty = document.getElementById("qty");
-
-            let loading =
-                `<div class="overlay">
-    <div class="overlay bg-light fadein50" style="z-index:100;"></div>
-         <div class="d-flex justify-content-center h-100 overlay">
-            <div class="spinner-border mx-auto my-auto" role="status">
-                 <span class="visually-hidden">Loading...</span>
-            </div>
-        </div>
-    </div>`;
-
-            let detalles = document.getElementById('detalles');
-            detalles.innerHTML += loading;
-
-
-
-            $.ajax({
-                type: 'POST',
-                url: "/Carrito/AgregarProductoAlCarrito",
-                data: { skuId: e.value, quantity: qty.value},
-                success: function (response) {
-                    location.reload();
-                }
-
-            })
-        }
+    @section Scripts {
+        <script type="text/javascript" src="~/js/pages/producto/ver-producto.js"></script>
     }
-    </script>
-
-    <script>
-    function AgregarPregunta() {
-
-        var preguntaTxt = document.getElementById('txtPregunta');
-
-        console.log(preguntaTxt.value);
-        console.log(@Model.Producto.Id);
-
-        var formData =
-        {
-            Contenido: preguntaTxt.value, ProductoId: @Model.Sku.Producto.Id
-        };
-
-        console.log(formData)
-
-        $.ajax({
-
-            type: 'POST',
-            url: '/Usuario/AgregarPregunta',
-            data: formData,
-            success: function (response) {
-                console.log(response)
-
-                preguntas = document.getElementById('Preguntas');
-                var preg_existentes = response.count > 1 ? preguntas.innerHTML : "";
-                preguntas.innerHTML =
-                    `<h5>${response.pregunta.nombreUsuario}</h5>
-                 <p>${response.pregunta.contenido}</p>
-                 <p class="fs-6 fw-lighter"> Publicado el ${response.pregunta.fecha}</p>
-                 ${preg_existentes}
-                 `
-
-                document.getElementById('txtPregunta').value = "";
-
-                document.getElementById('pcount').innerHTML = `${response.count} preguntas`
-
-            },
-            error: function (response) {
-
-                console.log(response)
-
-            }
-
-
-        })
-
-    }
-
-    </script>
-    <script>function cambiarImagen(e) {
-
-            var imgmain = document.getElementById("imgmain");
-            imgmain.src = e.src;
-            document.querySelector('.active-img').classList.remove('active-img');
-            console.log(document.querySelector('.active-img'))
-            e.classList.add('active-img')
-
-
-        }</script>
-
-    <script type="text/javascript">$(document).ready(function () {
-
-            var native_width = 0;
-            var native_height = 0;
-            var mouse = { x: 0, y: 0 };
-            var magnify;
-            var cur_img;
-
-            var ui = {
-                magniflier: $('.magniflier')
-            };
-
-            // Add the magnifying glass
-            if (ui.magniflier.length) {
-                var div = document.createElement('div');
-                div.setAttribute('class', 'glass');
-                ui.glass = $(div);
-
-                $('body').append(div);
-            }
-
-
-            // All the magnifying will happen on "mousemove"
-
-            var mouseMove = function (e) {
-                var $el = $(this);
-
-                // Container offset relative to document
-                var magnify_offset = cur_img.offset();
-
-                // Mouse position relative to container
-                // pageX/pageY - container's offsetLeft/offetTop
-                mouse.x = e.pageX - magnify_offset.left;
-                mouse.y = e.pageY - magnify_offset.top;
-
-                // The Magnifying glass should only show up when the mouse is inside
-                // It is important to note that attaching mouseout and then hiding
-                // the glass wont work cuz mouse will never be out due to the glass
-                // being inside the parent and having a higher z-index (positioned above)
-                if (
-                    mouse.x < cur_img.width() &&
-                    mouse.y < cur_img.height() &&
-                    mouse.x > 0 &&
-                    mouse.y > 0
-                ) {
-
-                    magnify(e);
-                }
-                else {
-                    ui.glass.fadeOut(100);
-                }
-
-                return;
-            };
-
-            var magnify = function (e) {
-
-                // The background position of div.glass will be
-                // changed according to the position
-                // of the mouse over the img.magniflier
-                //
-                // So we will get the ratio of the pixel
-                // under the mouse with respect
-                // to the image and use that to position the
-                // large image inside the magnifying glass
-
-                var rx = Math.round(mouse.x / cur_img.width() * native_width - ui.glass.width() / 2) * -1;
-                var ry = Math.round(mouse.y / cur_img.height() * native_height - ui.glass.height() / 2) * -1;
-                var bg_pos = rx + "px " + ry + "px";
-
-                // Calculate pos for magnifying glass
-                //
-                // Easy Logic: Deduct half of width/height
-                // from mouse pos.
-
-                // var glass_left = mouse.x - ui.glass.width() / 2;
-                // var glass_top  = mouse.y - ui.glass.height() / 2;
-                var glass_left = e.pageX - ui.glass.width() / 2;
-                var glass_top = e.pageY - ui.glass.height() / 2;
-                //console.log(glass_left, glass_top, bg_pos)
-                // Now, if you hover on the image, you should
-                // see the magnifying glass in action
-                ui.glass.css({
-                    left: glass_left,
-                    top: glass_top,
-                    backgroundPosition: bg_pos
-                });
-
-                return;
-            };
-
-            $('.magniflier').on('mousemove', function () {
-                ui.glass.fadeIn(200);
-
-                cur_img = $(this);
-
-                var large_img_loaded = cur_img.data('large-img-loaded');
-                var src = cur_img.data('large') || cur_img.attr('src');
-
-                // Set large-img-loaded to true
-                // cur_img.data('large-img-loaded', true)
-
-                if (src) {
-                    ui.glass.css({
-                        'background-image': 'url(' + src + ')',
-                        'background-repeat': 'no-repeat'
-                    });
-                }
-
-                // When the user hovers on the image, the script will first calculate
-                // the native dimensions if they don't exist. Only after the native dimensions
-                // are available, the script will show the zoomed version.
-                //if(!native_width && !native_height) {
-
-                if (!cur_img.data('native_width')) {
-                    // This will create a new image object with the same image as that in .small
-                    // We cannot directly get the dimensions from .small because of the
-                    // width specified to 200px in the html. To get the actual dimensions we have
-                    // created this image object.
-                    var image_object = new Image();
-
-                    image_object.onload = function () {
-                        // This code is wrapped in the .load function which is important.
-                        // width and height of the object would return 0 if accessed before
-                        // the image gets loaded.
-                        native_width = image_object.width;
-                        native_height = image_object.height;
-
-                        cur_img.data('native_width', native_width);
-                        cur_img.data('native_height', native_height);
-
-                        mouseMove.apply(this, arguments);
-
-                        ui.glass.on('mousemove', mouseMove);
-                    };
-
-
-                    image_object.src = src;
-
-                    return;
-                } else {
-
-                    native_width = cur_img.data('native_width');
-                    native_height = cur_img.data('native_height');
-                }
-
-                mouseMove.apply(this, arguments);
-
-                ui.glass.on('mousemove', mouseMove);
-            });
-
-            ui.glass.on('mouseout', function () {
-                ui.glass.off('mousemove', mouseMove);
-            });
-
-        });</script>
-
-    <script>document.addEventListener("DOMContentLoaded", function () {
-            const scrollImages = document.querySelector(".scroll-images");
-            const scrollLength = scrollImages.scrollWidth - scrollImages.clientWidth;
-            const leftButton = document.querySelector(".left");
-            const rightButton = document.querySelector(".right");
-
-            function checkScroll() {
-                const currentScroll = scrollImages.scrollLeft;
-                if (currentScroll === 0) {
-                    leftButton.setAttribute("disabled", "true");
-                    rightButton.removeAttribute("disabled");
-                } else if (currentScroll === scrollLength) {
-                    rightButton.setAttribute("disabled", "true");
-                    leftButton.removeAttribute("disabled");
-                } else {
-                    leftButton.removeAttribute("disabled");
-                    rightButton.removeAttribute("disabled");
-                }
-            }
-
-            scrollImages.addEventListener("scroll", checkScroll);
-            window.addEventListener("resize", checkScroll);
-            checkScroll();
-
-            function leftScroll() {
-                scrollImages.scrollBy({
-                    left: -400,
-                    behavior: "smooth"
-                });
-            }
-
-            function rightScroll() {
-                scrollImages.scrollBy({
-                    left: 400,
-                    behavior: "smooth"
-                });
-            }
-
-            leftButton.addEventListener("click", leftScroll);
-            rightButton.addEventListener("click", rightScroll);
-        });</script>
 </body>

@@ -1,29 +1,21 @@
 ﻿
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Localization.Routing;
 using Microsoft.AspNetCore.Mvc.Razor;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using UYCommerce;
-using UYCommerce.Controllers;
-using UYCommerce.Data;
-using UYCommerce.Paypal;
-using UYCommerce.Services;
+using UyCommerce.Infrastructure.Services.Paypal;
+using UyCommerce.Infrastructure;
+using UyCommerce.Application;
+using UyCommerce.Application.Contracts.Persistance.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-
 builder.Services.AddControllersWithViews();
-
+builder.Services.AddMemoryCache();
 builder.Services.AddDistributedMemoryCache();
-
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
-
 builder.Services.AddMvc()
     .AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix)
     .AddDataAnnotationsLocalization();
-
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
     var supportedCultures = new[] { "en", "es" };
@@ -32,40 +24,31 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
         .AddSupportedUICultures(supportedCultures);
 
 });
-
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(5);
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
 });
-
 //email config
-var emailConfig = builder.Configuration.GetSection("EmailConfiguration").Get<EmailConfiguration>();
-
+var emailConfig = builder.Configuration.GetSection("EmailConfiguration").Get<UyCommerce.Infrastructure.Services.Email.EmailConfiguration>();
 builder.Services.AddSingleton(emailConfig!);
-builder.Services.AddSingleton<IEmailService, EmailService>();
-builder.Services.AddSingleton<IFileService, FileService>();
-
+builder.Services.AddSingleton<IEmailService, UyCommerce.Infrastructure.Services.Email.EmailService>();
 //paypal settings
-builder.Services.AddSingleton(x =>
+builder.Services.AddSingleton<IPaypalService,PaypalAPI>(x =>
 new PaypalAPI(
     builder.Configuration.GetSection("paypal:settings")["clientId"],
     builder.Configuration.GetSection("paypal:settings")["secretKey"],
     builder.Configuration.GetSection("paypal:settings")["sandboxUrl"]
 
     ));
-
 //runtime compilation
 builder.Services.AddRazorPages()
     .AddRazorRuntimeCompilation();
-
-builder.Services.AddDbContext<ShopContext>(options => options.UseMySql(
-    builder.Configuration.GetConnectionString("Default"), ServerVersion.AutoDetect(builder.Configuration.GetConnectionString("Default")))
-    );
-
+builder.Services
+    .AddInfrastructureServices(builder.Configuration)
+    .AddApplicationServices();
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
-
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -75,7 +58,6 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.LoginPath = "/Login";
         options.Cookie.IsEssential = true;
     });
-
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("Admin", policy =>
@@ -84,9 +66,7 @@ builder.Services.AddAuthorization(options =>
                       policy.RequireClaim(ClaimTypes.Role, "User"));
 });
 
-
 var app = builder.Build();
-
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -98,17 +78,12 @@ if (!app.Environment.IsDevelopment())
 
 var locOptions = app.Services.GetService<IOptions<RequestLocalizationOptions>>();
 app.UseRequestLocalization(locOptions!.Value);
-
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-
 app.UseRouting();
-
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.UseSession();
-
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
@@ -116,9 +91,8 @@ app.MapControllerRoute(
 using (var scope = app.Services.CreateScope())
 {
     var ServiceProvider = scope.ServiceProvider;
-    DbInitializer.Initialize(ServiceProvider);
+    UyCommerce.Infrastructure.Persistance.DbInitializer.Initialize(ServiceProvider);
 }
-
 app.MapRazorPages();
 app.MapDefaultControllerRoute();
 
