@@ -4,8 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyVersion>20261207</AssemblyVersion>
-    <FileVersion>20261207</FileVersion>
+    <AssemblyVersion>2026.1207</AssemblyVersion>
+    <FileVersion>2026.1207</FileVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(RunConfiguration)' == 'https' " />
